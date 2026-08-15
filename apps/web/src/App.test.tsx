@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
@@ -39,5 +39,27 @@ describe("PatchProof review", () => {
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
       "pnpm vitest run test/checkout/totals.test.ts"
     ));
+  });
+
+  it("renders evidence paths from the affected/test source to the changed symbol, not the reverse", async () => {
+    render(<App />);
+    await screen.findByRole("heading", { name: /Review what this patch owes/ });
+
+    // The first obligation card (POST /api/checkout) is expanded by default.
+    const evidence = screen.getByLabelText(/Evidence path: .*from POST \/api\/checkout to changed symbol calculateTotal/);
+    const items = within(evidence).getAllByRole("listitem");
+    expect(within(items[0]).getByText("POST /api/checkout")).toBeInTheDocument();
+    expect(within(items[items.length - 1]).getByText("calculateTotal")).toBeInTheDocument();
+    expect(within(items[items.length - 1]).getByText("changed")).toBeInTheDocument();
+    expect(within(items[0]).queryByText("changed")).not.toBeInTheDocument();
+  });
+
+  it("disables live context pack export and explains why when showing fallback demo data", async () => {
+    render(<App />);
+    await screen.findByRole("heading", { name: /Review what this patch owes/ });
+
+    expect(screen.getByRole("region", { name: /Live context pack export/ })).toBeInTheDocument();
+    expect(screen.getByText(/Live context pack unavailable/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Get JSON pack/ })).not.toBeInTheDocument();
   });
 });

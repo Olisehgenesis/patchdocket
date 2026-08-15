@@ -1,28 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import type {
   ContextObligation,
-  EvidencePath,
   PatchAnalysis,
   SourceLocation,
   TestObligation
 } from "@patchproof/shared";
 import { loadAnalysis, type AnalysisResult } from "./api";
 import { changedSymbolDetails, demoRequest } from "./demo";
+import { Icon } from "./components/Icon";
+import { EvidenceStrip } from "./components/EvidenceStrip";
+import { ContextPackAction } from "./components/ContextPackAction";
+import { computeCoverage } from "./lib/coverage";
 
 type DetailTab = "context" | "tests";
 
 const formatNumber = new Intl.NumberFormat("en-US");
-
-function Icon({ name }: { name: "branch" | "check" | "copy" | "pin" | "spark" }) {
-  const paths = {
-    branch: <path d="M6 3v10a4 4 0 0 0 4 4h5m0 0-3-3m3 3-3 3M6 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />,
-    check: <path d="m4 10 4 4 8-9" />,
-    copy: <><rect x="7" y="7" width="10" height="10" rx="2" /><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" /></>,
-    pin: <><path d="M12 21s6-5.1 6-11a6 6 0 1 0-12 0c0 5.9 6 11 6 11Z" /><circle cx="12" cy="10" r="2" /></>,
-    spark: <path d="m12 2 1.5 5.5L19 9l-5.5 1.5L12 16l-1.5-5.5L5 9l5.5-1.5L12 2Z" />
-  };
-  return <svg aria-hidden="true" viewBox="0 0 24 24">{paths[name]}</svg>;
-}
 
 function Location({ location }: { location?: SourceLocation }) {
   if (!location) return null;
@@ -44,23 +36,6 @@ function Confidence({ value }: { value: number }) {
       </span>
       {percent}%
     </span>
-  );
-}
-
-function EvidenceStrip({ path }: { path: EvidencePath }) {
-  return (
-    <div className="evidence-strip" aria-label={`Evidence path: ${path.reason}`}>
-      {path.nodes.map((node, index) => (
-        <div className="evidence-step" key={node.id}>
-          <span className={`node-mark node-mark--${node.kind}`}>{index + 1}</span>
-          <span>
-            <strong>{node.label}</strong>
-            <small>{index === 0 ? "changed" : path.edges[index - 1]?.kind.toLowerCase().replace("_", " ")}</small>
-          </span>
-          {index < path.nodes.length - 1 && <span className="evidence-link" aria-hidden="true" />}
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -227,7 +202,7 @@ function Metrics({ result }: { result: AnalysisResult }) {
         <div><dt>Graph facts</dt><dd>{formatNumber.format(analysis.metrics.graphNodeCount)}</dd></div>
         <div><dt>Relationships</dt><dd>{formatNumber.format(analysis.metrics.graphEdgeCount)}</dd></div>
         <div><dt>Max depth</dt><dd>{demoRequest.maxDepth}</dd></div>
-        <div><dt>Unresolved</dt><dd className={analysis.unsupportedChanges.length ? "metric-warn" : ""}>{analysis.unsupportedChanges.length}</dd></div>
+        <div><dt>Unsupported ranges</dt><dd className={analysis.unsupportedChanges.length ? "metric-warn" : ""}>{analysis.unsupportedChanges.length}</dd></div>
       </dl>
     </section>
   );
@@ -255,11 +230,10 @@ export function App() {
     };
   }, []);
 
-  const coverage = useMemo(() => {
-    if (!result) return 0;
-    const supported = result.analysis.changedSymbols.length - result.analysis.unsupportedChanges.length;
-    return Math.round((supported / result.analysis.changedSymbols.length) * 100);
-  }, [result]);
+  const coverage = useMemo(
+    () => (result ? computeCoverage(result.analysis) : null),
+    [result]
+  );
 
   if (error) {
     return (
@@ -316,9 +290,24 @@ export function App() {
                 : "Every claim below resolves to a source-backed graph path."}
             </p>
           </div>
-          <div className="coverage-seal" aria-label={`${coverage}% of changed symbols traced`}>
-            <span>{coverage}<sup>%</sup></span>
-            <small>symbols traced</small>
+          <div
+            className="coverage-seal"
+            aria-label={
+              coverage && coverage.percent !== null
+                ? `${coverage.percent}% of changed symbols traced (${coverage.tracedCount} of ${coverage.totalCount})`
+                : "No changed symbols to trace"
+            }
+          >
+            {coverage && coverage.percent !== null ? (
+              <span>{coverage.percent}<sup>%</sup></span>
+            ) : (
+              <span className="coverage-seal__empty">—</span>
+            )}
+            <small>
+              {coverage && coverage.percent !== null
+                ? `${coverage.tracedCount}/${coverage.totalCount} traced`
+                : "no changed symbols"}
+            </small>
           </div>
         </section>
 
@@ -371,6 +360,8 @@ export function App() {
             )}
           </section>
         </div>
+
+        <ContextPackAction request={result.request} source={result.source} />
 
         <Metrics result={result} />
       </main>

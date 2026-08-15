@@ -29,12 +29,6 @@ const location = (path: string, startLine: number, endLine = startLine): SourceL
 });
 
 const nodes = {
-  patch: {
-    id: "patch:9f7c2ad",
-    kind: "patch",
-    label: "checkout tax patch",
-    location: location("src/checkout/calculateTotal.ts", 28, 36)
-  },
   calculate: {
     id: "symbol:calculateTotal",
     kind: "symbol",
@@ -108,32 +102,29 @@ const path = (
   reason: string
 ): EvidencePath => ({ nodes: pathNodes, edges, score, reason });
 
-const calculateToRoute = path(
-  [nodes.patch, nodes.calculate, nodes.route],
-  [
-    edge("e:patch-calc", "MODIFIES", nodes.patch, nodes.calculate, 1),
-    edge("e:route-calc", "CALLS", nodes.route, nodes.calculate, 0.99)
-  ],
+// Evidence paths are ordered from the affected/test node (index 0) through to the changed symbol
+// itself (the last node) — matching how the real graph traversal builds them: it always prepends
+// the newly-reached ancestor and keeps the changed root at the end (see
+// packages/hydradb/src/traversal.ts). Each edges[i] connects nodes[i] and nodes[i + 1].
+const routeToCalculate = path(
+  [nodes.route, nodes.calculate],
+  [edge("e:route-calc", "CALLS", nodes.route, nodes.calculate, 0.99)],
   0.98,
   "The checkout route calls the changed total calculation directly."
 );
 
-const calculateToJob = path(
-  [nodes.patch, nodes.calculate, nodes.job],
-  [
-    edge("e:patch-calc-2", "MODIFIES", nodes.patch, nodes.calculate, 1),
-    edge("e:job-calc", "CALLS", nodes.job, nodes.calculate, 0.96)
-  ],
+const jobToCalculate = path(
+  [nodes.job, nodes.calculate],
+  [edge("e:job-calc", "CALLS", nodes.job, nodes.calculate, 0.96)],
   0.93,
   "Invoice finalization reuses the changed calculation."
 );
 
-const calculateToPreview = path(
-  [nodes.patch, nodes.calculate, nodes.preview, nodes.config],
+const configToCalculate = path(
+  [nodes.config, nodes.preview, nodes.calculate],
   [
-    edge("e:patch-calc-3", "MODIFIES", nodes.patch, nodes.calculate, 1),
-    edge("e:preview-calc", "CALLS", nodes.preview, nodes.calculate, 0.94),
-    edge("e:preview-config", "READS_CONFIG", nodes.preview, nodes.config, 0.91)
+    edge("e:preview-config", "READS_CONFIG", nodes.preview, nodes.config, 0.91),
+    edge("e:preview-calc", "CALLS", nodes.preview, nodes.calculate, 0.94)
   ],
   0.88,
   "Order previews share the calculation and depend on tax rounding configuration."
@@ -144,19 +135,19 @@ const context: ContextObligation[] = [
     node: nodes.route,
     reason: "Public checkout totals now branch on coupon tax exemption.",
     score: 0.98,
-    path: calculateToRoute
+    path: routeToCalculate
   },
   {
     node: nodes.job,
     reason: "Asynchronous invoice totals can diverge from checkout totals.",
     score: 0.93,
-    path: calculateToJob
+    path: jobToCalculate
   },
   {
     node: nodes.config,
     reason: "Regional tax output still passes through configured rounding behavior.",
     score: 0.88,
-    path: calculateToPreview
+    path: configToCalculate
   }
 ];
 
@@ -166,10 +157,10 @@ const tests: TestObligation[] = [
     command: "pnpm vitest run test/checkout/totals.test.ts",
     reason: "Covers the primary checkout entrypoint and total calculation.",
     path: path(
-      [nodes.calculate, nodes.route, nodes.testCheckout],
+      [nodes.testCheckout, nodes.route, nodes.calculate],
       [
-        edge("e:route-calc-test", "CALLS", nodes.route, nodes.calculate, 0.99),
-        edge("e:test-route", "COVERS", nodes.testCheckout, nodes.route, 0.98)
+        edge("e:test-route", "COVERS", nodes.testCheckout, nodes.route, 0.98),
+        edge("e:route-calc-test", "CALLS", nodes.route, nodes.calculate, 0.99)
       ],
       0.97,
       "Direct coverage of the affected checkout route."
@@ -180,10 +171,10 @@ const tests: TestObligation[] = [
     command: "pnpm vitest run test/workers/finalizeInvoice.test.ts",
     reason: "Checks the second entrypoint that reuses the changed calculation.",
     path: path(
-      [nodes.calculate, nodes.job, nodes.testInvoice],
+      [nodes.testInvoice, nodes.job, nodes.calculate],
       [
-        edge("e:job-calc-test", "CALLS", nodes.job, nodes.calculate, 0.96),
-        edge("e:test-job", "COVERS", nodes.testInvoice, nodes.job, 0.94)
+        edge("e:test-job", "COVERS", nodes.testInvoice, nodes.job, 0.94),
+        edge("e:job-calc-test", "CALLS", nodes.job, nodes.calculate, 0.96)
       ],
       0.92,
       "Coverage reaches the invoice worker through a source-backed call."

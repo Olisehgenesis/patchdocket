@@ -12,6 +12,7 @@ export interface AnalysisResult {
 const mode = import.meta.env.VITE_PATCHPROOF_API_MODE ?? "auto";
 const apiUrl = import.meta.env.VITE_PATCHPROOF_API_URL?.replace(/\/$/, "");
 const analyzePath = import.meta.env.VITE_PATCHPROOF_ANALYZE_PATH ?? "/patches/analyze";
+const contextPackPath = import.meta.env.VITE_PATCHPROOF_CONTEXT_PACK_PATH ?? "/v1/context-pack";
 
 async function analyzeWithApi(request: AnalyzePatchRequest): Promise<PatchAnalysis> {
   if (!apiUrl) {
@@ -45,4 +46,48 @@ export async function loadAnalysis(request = demoRequest): Promise<AnalysisResul
     }
     return { analysis: demoAnalysis, request, source: "fallback" };
   }
+}
+
+export type ContextPackFormat = "json" | "markdown";
+
+export interface ContextPackFetchResult {
+  format: ContextPackFormat;
+  content: string;
+  contentType: string;
+  /** Raw ETag response header, e.g. `"sha256-<hash>"`, when the server (and CORS policy) exposes it. */
+  etag: string | null;
+}
+
+/** True only when this build is configured to reach a live PatchProof API — a prerequisite for fetching a real (non-fabricated) context pack. */
+export function isLiveApiConfigured(): boolean {
+  return mode !== "demo" && Boolean(apiUrl);
+}
+
+export async function fetchContextPack(
+  request: AnalyzePatchRequest,
+  format: ContextPackFormat
+): Promise<ContextPackFetchResult> {
+  if (!apiUrl) {
+    throw new Error("VITE_PATCHPROOF_API_URL is required to fetch a live context pack.");
+  }
+
+  const response = await fetch(`${apiUrl}${contextPackPath}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...request, format })
+  });
+
+  if (!response.ok) {
+    throw new Error(`Context pack request failed with HTTP ${response.status}.`);
+  }
+
+  const content = await response.text();
+  return {
+    format,
+    content,
+    contentType:
+      response.headers.get("content-type") ??
+      (format === "markdown" ? "text/markdown; charset=utf-8" : "application/json; charset=utf-8"),
+    etag: response.headers.get("etag")
+  };
 }
