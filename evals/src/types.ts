@@ -137,3 +137,30 @@ export interface ComparisonInput {
   graph: RepositoryGraph;
   revision: string;
 }
+
+export interface BudgetPoint {
+  contextCharacterBudget: number;
+  contextTokenBudget: number;
+}
+
+export interface ParetoPointReport {
+  budget: BudgetPoint;
+  methods: MethodReport[];
+}
+
+export interface ParetoReport {
+  schemaVersion: "1.0";
+  evaluator: {
+    name: "patchproof-pareto-evaluation";
+    maxTests: number;
+    graphMaxDepth: number;
+    analyzerRevision: string;
+    graphNodeCount: number;
+    graphEdgeCount: number;
+    methodOrder: MethodName[];
+    budgetPoints: BudgetPoint[];
+    timingMode: "deterministic" | "measured";
+    timingNote: string;
+  };
+  points: ParetoPointReport[];
+}

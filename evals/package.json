@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test dist/test/*.test.js",
     "evaluate": "npm run build && node dist/src/cli.js",
+    "evaluate:pareto": "npm run build && node dist/src/pareto-cli.js",
     "evaluate:real-world": "npm --prefix .. run build:packages && npm run build && node dist/src/real-world-cli.js"
   },
   "dependencies": {

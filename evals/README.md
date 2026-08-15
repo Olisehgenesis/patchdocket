@@ -13,6 +13,7 @@ From `evals/`:
 npm run typecheck
 npm test
 npm run evaluate
+npm run evaluate:pareto
 npm run evaluate:real-world
 ```
 
@@ -21,6 +22,18 @@ and 500-token context budget, three predicted tests, and writes
 `retrieval-comparison.json` plus `retrieval-comparison.md` to `evals/reports/`.
 Override these with `--fixture`, `--scenarios`, `--output`, `--budget`,
 `--token-budget`, and `--max-tests`.
+
+A single fixed budget cannot separate a retrieval method's quality from how
+much context it was allowed to spend. `npm run evaluate:pareto` runs the same
+production analyzer/traversal comparison (`evaluateComparison`) at four
+predeclared, strictly ascending budget points — 1000/250, 2000/500, 4000/1000,
+and 8000/2000 characters/tokens — while holding `maxTests` and graph depth
+identical at every point. It writes `pareto-comparison.json` and
+`pareto-comparison.md`. Override the fixture/scenarios/output/max-tests with
+the same flags as `evaluate`, override the swept points with
+`--budget-points "1000/250,2000/500,4000/1000,8000/2000"`, and pass `--measure`
+to additionally capture non-deterministic wall-clock latency (omitted from the
+default committed report so it stays byte-deterministic).
 
 The real-world command requires the pinned Valibot objects acquired first:
 
@@ -57,6 +70,17 @@ Markdown serialization are byte-deterministic.
 Precision and recall for an empty expected or predicted set use a value of `1`.
 Aggregate quality metrics are unweighted macro averages across scenarios.
 
+**Honest framing of test-selection evidence.** `owedTestPrecision` and
+`owedTestRecall` compare retrieved tests against the maintainer-changed test
+set for each fixture scenario. That set is curated ground truth about which
+tests accompanied a change, not a dynamically executed fault-detection oracle;
+this evaluation does not run any test and cannot claim to detect faulty
+changes. `pathValidity` confirms that a claimed graph evidence path's node
+sequence and edge endpoints structurally exist in analyzer output — a
+**positive witness** that a dependency edge is real. It is not proof that
+tests or files *outside* a retrieved path are safe to omit; a valid path only
+supports the tests and context it actually names.
+
 ## Compared methods
 
 | Method | Definition |
@@ -73,8 +97,11 @@ reports retain losing metrics rather than filtering or rewriting them.
 
 Hybrid context uses standard reciprocal-rank fusion rather than a weighted score
 tuned to this fixture. Both methods contribute `1 / (60 + rank)` and ties break
-by path. Lexical tests cannot displace graph-proven test obligations. Analyzer
-mapping diagnostics and graph evidence paths pass through unchanged.
+by path. Lexical tests cannot displace test obligations that graph traversal
+identifies as directly reachable from the changed symbols — those obligations
+are positive witnesses of a dependency edge, not a claim that every other test
+is provably unaffected. Analyzer mapping diagnostics and graph evidence paths
+pass through unchanged.
 
 The JSON includes `changedSymbolCount`, `unsupportedChangeCount`, and
 `graphExecuted` for every scenario. `graphExecuted` is true only when traversal

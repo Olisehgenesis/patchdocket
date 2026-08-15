@@ -12,7 +12,9 @@ export {
   validateEvidencePaths,
 } from "./graph.js";
 export { retrieveLexically } from "./lexical.js";
-export { comparisonToMarkdown, toJson, toMarkdown } from "./report.js";
+export { DEFAULT_PARETO_BUDGET_POINTS, evaluateParetoSweep } from "./pareto.js";
+export type { ParetoEvaluationOptions } from "./pareto.js";
+export { comparisonToMarkdown, paretoToMarkdown, toJson, toMarkdown } from "./report.js";
 export {
   evaluateRealWorld,
   loadRealWorldManifest,

@@ -1,12 +1,18 @@
 import type { RealWorldMethodReport, RealWorldReport } from "./real-world.js";
-import type { ComparisonReport, EvaluationReport, MethodReport } from "./types.js";
+import type {
+  ComparisonReport,
+  EvaluationReport,
+  MethodName,
+  MethodReport,
+  ParetoReport,
+} from "./types.js";
 
 function percent(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
 export function toJson(
-  report: EvaluationReport | ComparisonReport | RealWorldReport,
+  report: EvaluationReport | ComparisonReport | RealWorldReport | ParetoReport,
 ): string {
   return `${JSON.stringify(report, null, 2)}\n`;
 }
@@ -150,5 +156,97 @@ export function toMarkdown(report: EvaluationReport): string {
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...rows,
     "",
+  ].join("\n");
+}
+
+function budgetLabel(budget: { contextCharacterBudget: number; contextTokenBudget: number }): string {
+  return `${budget.contextCharacterBudget}c / ${budget.contextTokenBudget}t`;
+}
+
+function paretoMethodRow(report: MethodReport, includeLatency: boolean): string {
+  const metric = report.aggregate;
+  const pathValidity = metric.pathValidity.status === "available"
+    ? `${metric.pathValidity.validPaths}/${metric.pathValidity.claimedPaths}`
+    : "n/a";
+  const base = `| ${report.method} | ${percent(metric.affectedFileRecallAtBudget)} | ` +
+    `${percent(metric.affectedSymbolRecallAtBudget)} | ${percent(metric.owedTestPrecision)} | ` +
+    `${percent(metric.owedTestRecall)} | ${percent(metric.disconnectedHitRate)} | ` +
+    `${metric.characters} | ${metric.tokens} | ${pathValidity}`;
+  return includeLatency ? `${base} | ${metric.latencyMs.toFixed(3)} |` : `${base} |`;
+}
+
+/**
+ * Renders a byte-deterministic report (in the default `deterministic` timing
+ * mode) that shows, per predeclared budget point, the identical metrics as
+ * the single-budget comparison, plus a per-method curve across budgets so a
+ * reader can see whether a method's quality gain tracks its context-length
+ * budget rather than retrieval quality. Latency is included only when the
+ * evaluator ran in the explicitly measured, non-deterministic timing mode.
+ */
+export function paretoToMarkdown(report: ParetoReport): string {
+  const includeLatency = report.evaluator.timingMode === "measured";
+  const header = includeLatency
+    ? "| Method | File recall | Symbol recall | Test precision | Test recall | Disconnected hits ↓ | Characters | Tokens | Valid paths | Latency ms |"
+    : "| Method | File recall | Symbol recall | Test precision | Test recall | Disconnected hits ↓ | Characters | Tokens | Valid paths |";
+  const separator = includeLatency
+    ? "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
+    : "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |";
+
+  const pointSections = report.points.flatMap((point) => [
+    `### Budget: ${budgetLabel(point.budget)}`,
+    "",
+    header,
+    separator,
+    ...point.methods.map((method) => paretoMethodRow(method, includeLatency)),
+    "",
+  ]);
+
+  const curveSections = report.evaluator.methodOrder.flatMap((methodName: MethodName) => {
+    const rows = report.points.map((point) => {
+      const method = point.methods.find((candidate) => candidate.method === methodName);
+      if (!method) return `| ${budgetLabel(point.budget)} | n/a | n/a | n/a | n/a | n/a |`;
+      const metric = method.aggregate;
+      const pathValidity = metric.pathValidity.status === "available"
+        ? `${metric.pathValidity.validPaths}/${metric.pathValidity.claimedPaths}`
+        : "n/a";
+      return `| ${budgetLabel(point.budget)} | ${percent(metric.affectedFileRecallAtBudget)} | ` +
+        `${percent(metric.owedTestRecall)} | ${percent(metric.disconnectedHitRate)} | ` +
+        `${metric.characters} | ${pathValidity} |`;
+    });
+    return [
+      `### ${methodName}`,
+      "",
+      "| Budget | File recall | Test recall | Disconnected hits ↓ | Characters | Valid paths |",
+      "| --- | ---: | ---: | ---: | ---: | ---: |",
+      ...rows,
+      "",
+    ];
+  });
+
+  return [
+    "# PatchProof Pareto budget evaluation",
+    "",
+    `Sweeps **${report.points.length} predeclared budget points** — ` +
+      `${report.evaluator.budgetPoints.map(budgetLabel).join(", ")} — holding ` +
+      `**${report.evaluator.maxTests}-test** and **graph depth ${report.evaluator.graphMaxDepth}** ` +
+      "limits identical at every point. This isolates the effect of context-length budget from " +
+      "every other retrieval variable, which a single-budget comparison cannot do.",
+    "",
+    `Analyzer output: **${report.evaluator.graphNodeCount} nodes**, ` +
+      `**${report.evaluator.graphEdgeCount} edges** at revision \`${report.evaluator.analyzerRevision}\`.`,
+    "",
+    `Timing mode: **${report.evaluator.timingMode}**. ${report.evaluator.timingNote}`,
+    "",
+    "## Per-budget comparison",
+    "",
+    ...pointSections,
+    "## Method curves across budget (the Pareto frontier)",
+    "",
+    "Each method's own recall/context/valid-path trend as the budget grows, holding method, " +
+      "max-test count, and graph depth fixed. This is the direct evidence for whether a method's " +
+      "gains track more context budget rather than retrieval quality, and lets a reader identify " +
+      "the budget at which a method's marginal recall gain flattens.",
+    "",
+    ...curveSections,
   ].join("\n");
 }
