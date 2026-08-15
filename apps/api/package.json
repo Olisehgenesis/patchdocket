@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@patchproof/analyzer": "0.1.0",
+    "@patchproof/context-pack": "0.1.0",
     "@patchproof/hydradb": "0.1.0",
     "@patchproof/shared": "0.1.0",
     "fastify": "^5.6.0"

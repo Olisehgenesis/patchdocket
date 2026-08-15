@@ -1,5 +1,10 @@
 import { createHash } from "node:crypto";
-import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
+import {
+  buildContextPack,
+  renderContextPackJson,
+  renderContextPackMarkdown,
+} from "@patchproof/context-pack";
 import type {
   AnalyzePatchRequest,
   HealthResponse,
@@ -17,6 +22,12 @@ export interface ApiDependencies {
   analyzer: RepositoryAnalyzer;
   version?: string;
   logger?: boolean;
+}
+
+interface ContextPackRequest extends AnalyzePatchRequest {
+  format?: "json" | "markdown";
+  maxCharacters?: number;
+  maxTokens?: number;
 }
 
 export function buildApp(dependencies: ApiDependencies): FastifyInstance {
@@ -86,33 +97,31 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
     },
   );
 
-  const analyzePatch = async (
-    request: FastifyRequest<{ Body: AnalyzePatchRequest }>,
-  ): Promise<PatchAnalysis> => {
-    validateAnalysisBounds(request.body);
+  const analyzePatch = async (body: AnalyzePatchRequest): Promise<PatchAnalysis> => {
+    validateAnalysisBounds(body);
     const startedAt = performance.now();
     const graph = await dependencies.analyzer.analyzeRepository({
-      repositoryPath: request.body.repositoryPath,
-      revision: request.body.revision,
+      repositoryPath: body.repositoryPath,
+      revision: body.revision,
     });
     await dependencies.graph.ingest(graph);
     const mapping = dependencies.analyzer.mapUnifiedDiffToSymbols(
-      request.body.unifiedDiff,
+      body.unifiedDiff,
       graph.nodes,
     );
     const changedSymbolIds = mapping.changedSymbols.map(({ symbolId }) => symbolId);
-    const limit = contextLimit(request.body.contextTokenBudget);
+    const limit = contextLimit(body.contextTokenBudget);
     const query = {
       repositoryId: graph.repositoryId,
       changedSymbolIds,
-      ...(request.body.maxDepth === undefined ? {} : { maxDepth: request.body.maxDepth }),
+      ...(body.maxDepth === undefined ? {} : { maxDepth: body.maxDepth }),
       limit,
     };
     const context = await dependencies.graph.contextObligations(query);
     const tests = await dependencies.graph.testObligations(query);
     const stats = await dependencies.graph.stats(graph.repositoryId);
     const analysis: PatchAnalysis = {
-      analysisId: analysisId(graph.repositoryId, graph.revision, request.body.unifiedDiff),
+      analysisId: analysisId(graph.repositoryId, graph.revision, body.unifiedDiff),
       repositoryId: graph.repositoryId,
       revision: graph.revision,
       changedSymbols: mapping.changedSymbols,
@@ -135,12 +144,36 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
   app.post<{ Body: AnalyzePatchRequest }>(
     "/v1/patches/analyze",
     analyzeRouteOptions,
-    analyzePatch,
+    (request) => analyzePatch(request.body),
   );
   app.post<{ Body: AnalyzePatchRequest }>(
     "/patches/analyze",
     analyzeRouteOptions,
-    analyzePatch,
+    (request) => analyzePatch(request.body),
+  );
+
+  app.post<{ Body: ContextPackRequest }>(
+    "/v1/context-pack",
+    { schema: { body: contextPackRequestSchema } },
+    async (request, reply) => {
+      const analysis = await analyzePatch(request.body);
+      const pack = await buildContextPack(analysis, {
+        repositoryPath: request.body.repositoryPath,
+        ...(request.body.maxCharacters === undefined
+          ? {}
+          : { maxCharacters: request.body.maxCharacters }),
+        ...(request.body.maxTokens === undefined ? {} : { maxTokens: request.body.maxTokens }),
+      });
+      reply.header("ETag", `"sha256-${pack.packHash}"`);
+      if (request.body.format === "markdown") {
+        return reply
+          .type("text/markdown; charset=utf-8")
+          .send(renderContextPackMarkdown(pack));
+      }
+      return reply
+        .type("application/json; charset=utf-8")
+        .send(renderContextPackJson(pack));
+    },
   );
 
   app.post<{ Body: RepositoryGraph }>(
@@ -197,6 +230,16 @@ const analyzeRequestSchema = {
     unifiedDiff: { type: "string", minLength: 1 },
     maxDepth: { type: "integer", minimum: 1, maximum: 8 },
     contextTokenBudget: { type: "integer", minimum: 128, maximum: 100000 },
+  },
+} as const;
+
+const contextPackRequestSchema = {
+  ...analyzeRequestSchema,
+  properties: {
+    ...analyzeRequestSchema.properties,
+    format: { type: "string", enum: ["json", "markdown"] },
+    maxCharacters: { type: "integer", minimum: 256, maximum: 100000 },
+    maxTokens: { type: "integer", minimum: 64, maximum: 25000 },
   },
 } as const;
 

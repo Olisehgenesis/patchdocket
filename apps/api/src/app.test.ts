@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { InMemoryGraphStore } from "@patchproof/hydradb";
 import type { RepositoryGraph } from "@patchproof/shared";
@@ -121,8 +124,37 @@ test("supports the web client's unversioned patch analysis route", async (contex
       unifiedDiff: "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-old\n+new",
     },
   });
+
   assert.equal(response.statusCode, 200);
   assert.equal(response.json().changedSymbols[0].symbolId, "changed");
+});
+
+test("builds a deterministic IDE context pack from live analysis", async (context) => {
+  const repositoryPath = await mkdtemp(join(tmpdir(), "patchproof-api-pack-"));
+  await mkdir(join(repositoryPath, "src"), { recursive: true });
+  await writeFile(join(repositoryPath, "src/a.ts"), "export function changed() {\n  return 1;\n}\n");
+  const app = buildApp({ graph: new InMemoryGraphStore(), analyzer });
+  context.after(() => app.close());
+
+  const response = await app.inject({
+    method: "POST",
+    url: "/v1/context-pack",
+    payload: {
+      repositoryPath,
+      revision: "abc",
+      unifiedDiff: "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -2 +2 @@\n-  return 1;\n+  return 2;",
+      format: "json",
+      maxCharacters: 2000,
+      maxTokens: 500,
+    },
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.match(String(response.headers.etag), /^"sha256-[a-f0-9]{64}"$/);
+  const body = response.json();
+  assert.equal(body.provenance.analysisId.length, 24);
+  assert.equal(body.changedSymbols[0].sourceStatus, "included");
+  assert.equal(body.snippets[0].path, "src/a.ts");
 });
 
 test("returns explicit validation errors", async (context) => {
