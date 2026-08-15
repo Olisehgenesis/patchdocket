@@ -1,0 +1,134 @@
+[
+  {
+    "id": "pricing-rounding",
+    "title": "Change tax rounding behavior",
+    "diff": "diff --git a/src/checkout/pricing.ts b/src/checkout/pricing.ts\n--- a/src/checkout/pricing.ts\n+++ b/src/checkout/pricing.ts\n@@ -20,1 +20,1 @@\n-  return discounted + Math.round(discounted * taxRate);\n+  return discounted + Math.ceil(discounted * taxRate);",
+    "groundTruth": {
+      "affectedFiles": ["src/checkout/pricing.ts", "src/checkout/service.ts", "src/server/routes.ts"],
+      "affectedSymbols": ["calculateTotalCents", "CheckoutService.createCheckout", "Routes.postCheckout"],
+      "owedTests": ["tests/pricing.test.ts", "tests/checkout.test.ts", "tests/routes.test.ts"],
+      "disconnectedFiles": ["src/webhooks/signature.ts", "tests/signature.test.ts"]
+    }
+  },
+  {
+    "id": "coupon-percentage",
+    "title": "Add a coupon percentage",
+    "diff": "diff --git a/src/checkout/pricing.ts b/src/checkout/pricing.ts\n--- a/src/checkout/pricing.ts\n+++ b/src/checkout/pricing.ts\n@@ -5,1 +5,2 @@\n-  VIP20: 20\n+  VIP20: 20,\n+  PARTNER15: 15",
+    "groundTruth": {
+      "affectedFiles": ["src/checkout/pricing.ts", "src/checkout/service.ts"],
+      "affectedSymbols": ["discountCents", "calculateTotalCents", "CheckoutService.createCheckout"],
+      "owedTests": ["tests/pricing.test.ts", "tests/checkout.test.ts"],
+      "disconnectedFiles": ["src/payments/client.ts", "tests/webhook.test.ts"]
+    }
+  },
+  {
+    "id": "maximum-checkout-config",
+    "title": "Rename maximum checkout configuration",
+    "diff": "diff --git a/src/config.ts b/src/config.ts\n--- a/src/config.ts\n+++ b/src/config.ts\n@@ -24,1 +24,1 @@\n-    maxCheckoutCents: Number(env.MAX_CHECKOUT_CENTS ?? \"100000\")\n+    maxCheckoutCents: Number(env.CHECKOUT_MAXIMUM_CENTS ?? \"100000\")",
+    "groundTruth": {
+      "affectedFiles": ["src/config.ts", "src/checkout/service.ts", "src/server/app.ts"],
+      "affectedSymbols": ["loadConfig", "CheckoutService.createCheckout", "createApp"],
+      "owedTests": ["tests/config.test.ts", "tests/checkout.test.ts"],
+      "disconnectedFiles": ["src/webhooks/signature.ts", "tests/pricing.test.ts"]
+    }
+  },
+  {
+    "id": "payment-auth-header",
+    "title": "Change payment provider authentication header",
+    "diff": "diff --git a/src/payments/client.ts b/src/payments/client.ts\n--- a/src/payments/client.ts\n+++ b/src/payments/client.ts\n@@ -23,1 +23,1 @@\n-        authorization: `Bearer ${this.apiKey}`,\n+        \"x-api-key\": this.apiKey,",
+    "groundTruth": {
+      "affectedFiles": ["src/payments/client.ts", "src/checkout/service.ts", "src/server/app.ts"],
+      "affectedSymbols": ["PaymentClient.createPayment", "CheckoutService.createCheckout", "createApp"],
+      "owedTests": ["tests/checkout.test.ts"],
+      "disconnectedFiles": ["src/webhooks/handler.ts", "tests/webhook.test.ts"]
+    }
+  },
+  {
+    "id": "payment-failure-message",
+    "title": "Include response body in payment errors",
+    "diff": "diff --git a/src/payments/client.ts b/src/payments/client.ts\n--- a/src/payments/client.ts\n+++ b/src/payments/client.ts\n@@ -29,1 +29,2 @@\n-      throw new Error(`Payment provider returned ${response.status}`);\n+      const detail = await response.text();\n+      throw new Error(`Payment provider returned ${response.status}: ${detail}`);",
+    "groundTruth": {
+      "affectedFiles": ["src/payments/client.ts", "src/checkout/service.ts"],
+      "affectedSymbols": ["PaymentClient.createPayment", "CheckoutService.createCheckout"],
+      "owedTests": ["tests/checkout.test.ts"],
+      "disconnectedFiles": ["src/checkout/pricing.ts", "tests/pricing.test.ts"]
+    }
+  },
+  {
+    "id": "constant-time-signature",
+    "title": "Reject non-hex signatures before comparison",
+    "diff": "diff --git a/src/webhooks/signature.ts b/src/webhooks/signature.ts\n--- a/src/webhooks/signature.ts\n+++ b/src/webhooks/signature.ts\n@@ -8,1 +8,2 @@\n export function verifySignature(payload: string, signature: string, secret: string): boolean {\n+  if (!/^[a-f0-9]{64}$/.test(signature)) return false;",
+    "groundTruth": {
+      "affectedFiles": ["src/webhooks/signature.ts", "src/webhooks/handler.ts", "src/server/routes.ts"],
+      "affectedSymbols": ["verifySignature", "WebhookHandler.handle", "Routes.postPaymentWebhook"],
+      "owedTests": ["tests/signature.test.ts", "tests/webhook.test.ts"],
+      "disconnectedFiles": ["src/checkout/pricing.ts", "tests/checkout.test.ts"]
+    }
+  },
+  {
+    "id": "webhook-secret-config",
+    "title": "Read a rotated webhook secret",
+    "diff": "diff --git a/src/config.ts b/src/config.ts\n--- a/src/config.ts\n+++ b/src/config.ts\n@@ -22,1 +22,1 @@\n-    webhookSecret: required(env, \"WEBHOOK_SECRET\"),\n+    webhookSecret: required(env, \"PAYMENT_WEBHOOK_SECRET\"),",
+    "groundTruth": {
+      "affectedFiles": ["src/config.ts", "src/webhooks/handler.ts", "src/server/app.ts"],
+      "affectedSymbols": ["loadConfig", "WebhookHandler.handle", "createApp"],
+      "owedTests": ["tests/config.test.ts", "tests/webhook.test.ts"],
+      "disconnectedFiles": ["src/checkout/pricing.ts", "tests/pricing.test.ts"]
+    }
+  },
+  {
+    "id": "failed-payment-status",
+    "title": "Treat failed payments as retryable",
+    "diff": "diff --git a/src/webhooks/handler.ts b/src/webhooks/handler.ts\n--- a/src/webhooks/handler.ts\n+++ b/src/webhooks/handler.ts\n@@ -27,1 +27,1 @@\n-      this.repository.updateStatus(event.checkoutId, \"failed\");\n+      this.repository.updateStatus(event.checkoutId, \"pending\");",
+    "groundTruth": {
+      "affectedFiles": ["src/webhooks/handler.ts", "src/checkout/repository.ts", "src/server/routes.ts"],
+      "affectedSymbols": ["WebhookHandler.dispatch", "CheckoutRepository.updateStatus", "Routes.postPaymentWebhook"],
+      "owedTests": ["tests/webhook.test.ts"],
+      "disconnectedFiles": ["src/payments/client.ts", "tests/pricing.test.ts"]
+    }
+  },
+  {
+    "id": "repository-missing-record",
+    "title": "Ignore duplicate events for deleted checkouts",
+    "diff": "diff --git a/src/checkout/repository.ts b/src/checkout/repository.ts\n--- a/src/checkout/repository.ts\n+++ b/src/checkout/repository.ts\n@@ -17,3 +17,1 @@\n-    if (!checkout) {\n-      throw new Error(`Checkout not found: ${id}`);\n-    }\n+    if (!checkout) return;",
+    "groundTruth": {
+      "affectedFiles": ["src/checkout/repository.ts", "src/webhooks/handler.ts", "src/checkout/service.ts"],
+      "affectedSymbols": ["CheckoutRepository.updateStatus", "WebhookHandler.dispatch", "CheckoutService.createCheckout"],
+      "owedTests": ["tests/webhook.test.ts", "tests/checkout.test.ts"],
+      "disconnectedFiles": ["src/webhooks/signature.ts", "tests/signature.test.ts"]
+    }
+  },
+  {
+    "id": "checkout-response-status",
+    "title": "Return accepted for asynchronous checkout",
+    "diff": "diff --git a/src/server/routes.ts b/src/server/routes.ts\n--- a/src/server/routes.ts\n+++ b/src/server/routes.ts\n@@ -23,1 +23,1 @@\n-    return { status: 201, body: checkout };\n+    return { status: 202, body: checkout };",
+    "groundTruth": {
+      "affectedFiles": ["src/server/routes.ts", "src/server/app.ts"],
+      "affectedSymbols": ["Routes.postCheckout", "createApp"],
+      "owedTests": ["tests/routes.test.ts"],
+      "disconnectedFiles": ["src/webhooks/signature.ts", "tests/signature.test.ts"]
+    }
+  },
+  {
+    "id": "event-type-expansion",
+    "title": "Add a refunded payment event",
+    "diff": "diff --git a/src/domain/types.ts b/src/domain/types.ts\n--- a/src/domain/types.ts\n+++ b/src/domain/types.ts\n@@ -27,1 +27,1 @@\n-  type: \"payment.succeeded\" | \"payment.failed\";\n+  type: \"payment.succeeded\" | \"payment.failed\" | \"payment.refunded\";",
+    "groundTruth": {
+      "affectedFiles": ["src/domain/types.ts", "src/webhooks/handler.ts", "src/server/routes.ts"],
+      "affectedSymbols": ["PaymentEvent", "WebhookHandler.dispatch", "Routes.postPaymentWebhook"],
+      "owedTests": ["tests/webhook.test.ts"],
+      "disconnectedFiles": ["src/payments/client.ts", "tests/pricing.test.ts"]
+    }
+  },
+  {
+    "id": "application-payment-url",
+    "title": "Normalize payment API URL during application wiring",
+    "diff": "diff --git a/src/server/app.ts b/src/server/app.ts\n--- a/src/server/app.ts\n+++ b/src/server/app.ts\n@@ -11,1 +11,1 @@\n-  const payments = new PaymentClient(config.paymentApiUrl, config.paymentApiKey);\n+  const payments = new PaymentClient(config.paymentApiUrl.replace(/\\/$/, \"\"), config.paymentApiKey);",
+    "groundTruth": {
+      "affectedFiles": ["src/server/app.ts", "src/payments/client.ts", "src/checkout/service.ts"],
+      "affectedSymbols": ["createApp", "PaymentClient.createPayment", "CheckoutService.createCheckout"],
+      "owedTests": ["tests/config.test.ts", "tests/checkout.test.ts"],
+      "disconnectedFiles": ["src/webhooks/signature.ts", "tests/signature.test.ts"]
+    }
+  }
+]
