@@ -1,0 +1,29 @@
+{
+  "name": "@patchproof/context-pack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "patchproof-context-pack": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "npm run build -w @patchproof/shared && tsc -p tsconfig.json",
+    "typecheck": "npm run build -w @patchproof/shared && tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/test/*.test.js"
+  },
+  "dependencies": {
+    "@patchproof/shared": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.2"
+  }
+}
