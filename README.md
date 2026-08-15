@@ -197,7 +197,10 @@ MIT license digest and is reproducible offline after the first fetch.
 The matched-budget Pareto report repeats the same comparison at 1,000, 2,000,
 4,000, and 8,000 characters. Graph file recall rises from **37.5% to 87.5%** as
 budget grows; lexical reaches **100%** at the largest budget but incurs a
-**62.5% disconnected-hit rate**, while graph and hybrid remain at **0%**.
+**62.5% disconnected-hit rate**, while graph remains at **0%** throughout.
+Hybrid reaches **100% recall with 0% disconnected hits at 4,000 characters**,
+but rises to **50% disconnected hits** when expanded to the 8,000-character
+budget.
 
 Reports are committed under `evals/reports/`. Methodology and caveats are in
 [docs/EVALUATION.md](docs/EVALUATION.md), and corpus provenance is in
