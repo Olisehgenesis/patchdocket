@@ -26,7 +26,9 @@ operations over a persistent graph, and impact is established by traversable
 relationships rather than a visualization or a hard-coded lookup.
 `POST /v1/repositories/ingest` builds the durable graph once;
 `POST /v1/patches/analyze-ingested` then reviews a revision-matched patch
-without rerunning the repository analyzer or re-ingesting graph facts.
+without rerunning the repository analyzer or re-ingesting graph facts. An
+ingestion-state marker makes these reads fail closed if replacement is
+incomplete or the active graph changes during review.
 
 ## Architecture
 

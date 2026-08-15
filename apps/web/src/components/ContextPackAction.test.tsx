@@ -27,7 +27,7 @@ describe("ContextPackAction", () => {
   });
 
   it("disables live export and explains why in demo mode instead of fabricating a pack", () => {
-    render(<ContextPackAction request={request} source="demo" />);
+    render(<ContextPackAction request={request} analysisId="analysis-1" source="demo" />);
 
     expect(
       screen.getByText(/Live context pack unavailable — this review is showing bundled demo data/)
@@ -37,7 +37,7 @@ describe("ContextPackAction", () => {
   });
 
   it("disables live export and explains why in fallback mode", () => {
-    render(<ContextPackAction request={request} source="fallback" />);
+    render(<ContextPackAction request={request} analysisId="analysis-1" source="fallback" />);
 
     expect(
       screen.getByText(/Live context pack unavailable — this review is showing fallback demo data/)
@@ -53,11 +53,11 @@ describe("ContextPackAction", () => {
       etag: '"sha256-abc123"'
     });
 
-    render(<ContextPackAction request={request} source="api" />);
+    render(<ContextPackAction request={request} analysisId="analysis-1" source="api" />);
     fireEvent.click(screen.getByRole("button", { name: /Get JSON pack/ }));
 
     expect(await screen.findByText("abc123")).toBeInTheDocument();
-    expect(mockedFetchContextPack).toHaveBeenCalledWith(request, "json");
+    expect(mockedFetchContextPack).toHaveBeenCalledWith(request, "json", "analysis-1");
     expect(screen.queryByText("body-hash-should-be-ignored")).not.toBeInTheDocument();
   });
 
@@ -70,17 +70,17 @@ describe("ContextPackAction", () => {
       etag: null
     });
 
-    render(<ContextPackAction request={request} source="api" />);
+    render(<ContextPackAction request={request} analysisId="analysis-1" source="api" />);
     fireEvent.click(screen.getByRole("button", { name: /Get Markdown pack/ }));
 
     expect(await screen.findByText("deadbeef")).toBeInTheDocument();
-    expect(mockedFetchContextPack).toHaveBeenCalledWith(request, "markdown");
+    expect(mockedFetchContextPack).toHaveBeenCalledWith(request, "markdown", "analysis-1");
   });
 
   it("surfaces an error instead of silently failing when the request rejects", async () => {
     mockedFetchContextPack.mockRejectedValue(new Error("Context pack request failed with HTTP 500."));
 
-    render(<ContextPackAction request={request} source="api" />);
+    render(<ContextPackAction request={request} analysisId="analysis-1" source="api" />);
     fireEvent.click(screen.getByRole("button", { name: /Get JSON pack/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/HTTP 500/);
@@ -94,7 +94,7 @@ describe("ContextPackAction", () => {
       etag: null
     });
 
-    render(<ContextPackAction request={request} source="api" />);
+    render(<ContextPackAction request={request} analysisId="analysis-1" source="api" />);
     fireEvent.click(screen.getByRole("button", { name: /Get JSON pack/ }));
     const copyButton = await screen.findByRole("button", { name: /Copy/ });
     fireEvent.click(copyButton);

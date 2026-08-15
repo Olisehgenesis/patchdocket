@@ -6,6 +6,7 @@
  * file-system walk performed by the MCP process itself.
  */
 import type {
+  AnalyzeIngestedPatchRequest,
   AnalyzePatchRequest,
   HealthResponse,
   IngestRepositoryRequest,
@@ -90,6 +91,10 @@ export class PatchDocketApiClient {
     return this.request<PatchAnalysis>("POST", "/v1/patches/analyze", body);
   }
 
+  async analyzeIngestedPatch(body: AnalyzeIngestedPatchRequest): Promise<PatchAnalysis> {
+    return this.request<PatchAnalysis>("POST", "/v1/patches/analyze-ingested", body);
+  }
+
   /** Returns the raw response text (JSON or Markdown, per `body.format`) and its content type. */
   async buildContextPack(body: ContextPackRequest): Promise<{ text: string; contentType: string }> {
     return this.requestText("POST", "/v1/context-pack", body);
@@ -107,16 +112,31 @@ export class PatchDocketApiClient {
   ): Promise<{ text: string; contentType: string }> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-    let response: Response;
     try {
-      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
         signal: controller.signal,
         ...(body === undefined
           ? {}
           : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
       });
+      const contentType = response.headers.get("content-type") ?? "";
+      const text = await response.text();
+      if (!response.ok) {
+        const parsed = parseErrorBody(text);
+        throw new PatchDocketApiError(
+          "http",
+          parsed?.error.message ?? `PatchDocket API request to ${path} failed with status ${response.status}`,
+          response.status,
+          parsed?.error.code,
+          parsed?.error.details,
+        );
+      }
+      return { text, contentType };
     } catch (error) {
+      if (error instanceof PatchDocketApiError) {
+        throw error;
+      }
       if (controller.signal.aborted) {
         throw new PatchDocketApiError(
           "timeout",
@@ -131,20 +151,6 @@ export class PatchDocketApiClient {
     } finally {
       clearTimeout(timer);
     }
-
-    const contentType = response.headers.get("content-type") ?? "";
-    const text = await response.text();
-    if (!response.ok) {
-      const parsed = parseErrorBody(text);
-      throw new PatchDocketApiError(
-        "http",
-        parsed?.error.message ?? `PatchDocket API request to ${path} failed with status ${response.status}`,
-        response.status,
-        parsed?.error.code,
-        parsed?.error.details,
-      );
-    }
-    return { text, contentType };
   }
 }
 

@@ -21,6 +21,7 @@ export interface GraphQuery {
   changedSymbolIds: string[];
   maxDepth?: number;
   limit?: number;
+  expectedIngestionKey?: string;
 }
 
 export interface IngestOptions {
@@ -35,6 +36,7 @@ export interface IngestOptions {
 export interface RepositorySnapshot {
   repositoryId: string;
   revision: string;
+  ingestionKey: string;
   nodes: GraphNode[];
 }
 
@@ -71,6 +73,7 @@ export function normalizeQuery(query: GraphQuery): Required<GraphQuery> {
       changedSymbolIds: [],
       maxDepth: DEFAULT_MAX_DEPTH,
       limit: DEFAULT_QUERY_LIMIT,
+      expectedIngestionKey: query.expectedIngestionKey ?? "",
     };
   }
 
@@ -88,6 +91,7 @@ export function normalizeQuery(query: GraphQuery): Required<GraphQuery> {
     changedSymbolIds: [...new Set(query.changedSymbolIds)],
     maxDepth,
     limit,
+    expectedIngestionKey: query.expectedIngestionKey ?? "",
   };
 }
 

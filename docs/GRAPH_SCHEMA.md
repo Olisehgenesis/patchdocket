@@ -81,6 +81,13 @@ multi-hop traversal, and preserves the path returned to the reviewer. Durable
 local storage also lets repository ingestion and patch analysis run as separate
 steps without rebuilding the graph for every patch.
 
+Because the pinned HydraDB query subset does not expose multi-request
+transactions, the adapter serializes same-repository ingestion within one API
+process and publishes a `RepositoryState` marker only after replacement
+completes. Persistent reads bind to that marker's ingestion key and fail closed
+if the graph changes. Deployments with multiple API writer processes require
+external single-writer coordination.
+
 The hackathon setup uses one local `graph-node` in object-store-local mode.
 That is appropriate for a reproducible demo, not a production deployment.
 Production HydraDB uses TLS and durable S3-compatible object storage; the local

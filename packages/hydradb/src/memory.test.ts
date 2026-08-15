@@ -80,3 +80,20 @@ test("repository() returns the ingested revision and nodes without re-analyzing"
   await store.ingest({ ...graph, revision: "def" });
   assert.equal((await store.repository("repo"))?.revision, "def");
 });
+
+test("fails closed when retrieval targets a replaced ingestion", async () => {
+  const store = new InMemoryGraphStore();
+  await store.ingest(graph);
+  const snapshot = await store.repository("repo");
+  assert.ok(snapshot);
+  await store.ingest({ ...graph, revision: "def" });
+
+  await assert.rejects(
+    store.evidencePaths({
+      repositoryId: "repo",
+      changedSymbolIds: ["changed"],
+      expectedIngestionKey: snapshot.ingestionKey,
+    }),
+    /changed during patch analysis/,
+  );
+});

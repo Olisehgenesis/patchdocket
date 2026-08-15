@@ -1,6 +1,7 @@
 import neo4j, {
   type Driver,
   type Record as Neo4jRecord,
+  type Session,
 } from "neo4j-driver";
 import type {
   EdgeKind,
@@ -57,6 +58,8 @@ interface EdgeRow {
   evidenceEndLine: number;
 }
 
+const repositoryIngestionLocks = new Map<string, Promise<void>>();
+
 export class HydraDbGraphStore implements GraphStore {
   readonly #driver: Driver;
   readonly #database: string | undefined;
@@ -95,10 +98,21 @@ export class HydraDbGraphStore implements GraphStore {
 
   async ingest(graph: RepositoryGraph, options?: IngestOptions): Promise<GraphStats> {
     validateGraph(graph);
+    return withRepositoryIngestionLock(
+      graph.repositoryId,
+      () => this.#ingestUnlocked(graph, options),
+    );
+  }
+
+  async #ingestUnlocked(
+    graph: RepositoryGraph,
+    options?: IngestOptions,
+  ): Promise<GraphStats> {
     const batchSize = normalizeBatchSize(options?.batchSize);
     const ingestionKey = `${graph.revision}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
     const session = this.#session();
     try {
+      await replaceRepositoryState(session, graph, ingestionKey, "ingesting");
       for (const batch of batches(
         graph.nodes.map((node) => nodeRow(graph.repositoryId, graph.revision, ingestionKey, node)),
         batchSize,
@@ -123,6 +137,7 @@ export class HydraDbGraphStore implements GraphStore {
         repositoryId: graph.repositoryId,
         ingestionKey,
       });
+      await replaceRepositoryState(session, graph, ingestionKey, "ready");
       return { nodeCount: graph.nodes.length, edgeCount: graph.edges.length };
     } finally {
       await session.close();
@@ -136,6 +151,7 @@ export class HydraDbGraphStore implements GraphStore {
         await session.run(deleteRepositoryEdges(kind), { repositoryId });
       }
       await session.run(DELETE_REPOSITORY_NODES, { repositoryId });
+      await session.run(DELETE_REPOSITORY_STATE, { repositoryId });
     } finally {
       await session.close();
     }
@@ -148,6 +164,7 @@ export class HydraDbGraphStore implements GraphStore {
         await session.run(`MATCH ()-[r:${kind}]->() DELETE r`);
       }
       await session.run("MATCH (n:GraphNode) DELETE n");
+      await session.run("MATCH (n:RepositoryState) DELETE n");
     } finally {
       await session.close();
     }
@@ -180,8 +197,13 @@ export class HydraDbGraphStore implements GraphStore {
   async repository(repositoryId: string): Promise<RepositorySnapshot | undefined> {
     const session = this.#session();
     try {
+      const state = await readReadyRepositoryState(session, repositoryId);
+      if (state === undefined) {
+        return undefined;
+      }
       const result = await session.run(
-        `MATCH (n:GraphNode) WHERE n.repositoryId = $repositoryId
+        `MATCH (n:GraphNode)
+         WHERE n.repositoryId = $repositoryId AND n.ingestionKey = $ingestionKey
          RETURN n.graphId AS graphId,
                 n.kind AS kind,
                 n.label AS label,
@@ -190,15 +212,15 @@ export class HydraDbGraphStore implements GraphStore {
                 n.locationStartLine AS locationStartLine,
                 n.locationEndLine AS locationEndLine,
                 n.revision AS revision`,
-        { repositoryId },
+        { repositoryId, ingestionKey: state.ingestionKey },
       );
       if (result.records.length === 0) {
         return undefined;
       }
-      const revision = String(result.records[0]?.get("revision") ?? "");
       return {
         repositoryId,
-        revision,
+        revision: state.revision,
+        ingestionKey: state.ingestionKey,
         nodes: result.records.map(readProjectedNode),
       };
     } finally {
@@ -209,7 +231,14 @@ export class HydraDbGraphStore implements GraphStore {
   async evidencePaths(query: GraphQuery) {
     const session = this.#session();
     try {
-      return await collectNativeEvidencePaths(session, query);
+      if (query.expectedIngestionKey) {
+        await assertReadyIngestion(session, query.repositoryId, query.expectedIngestionKey);
+      }
+      const paths = await collectNativeEvidencePaths(session, query);
+      if (query.expectedIngestionKey) {
+        await assertReadyIngestion(session, query.repositoryId, query.expectedIngestionKey);
+      }
+      return paths;
     } finally {
       await session.close();
     }
@@ -234,6 +263,28 @@ export class HydraDbGraphStore implements GraphStore {
   }
 }
 
+async function withRepositoryIngestionLock<T>(
+  repositoryId: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const previous = repositoryIngestionLocks.get(repositoryId) ?? Promise.resolve();
+  let release = (): void => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const current = previous.then(() => gate);
+  repositoryIngestionLocks.set(repositoryId, current);
+  await previous;
+  try {
+    return await operation();
+  } finally {
+    release();
+    if (repositoryIngestionLocks.get(repositoryId) === current) {
+      repositoryIngestionLocks.delete(repositoryId);
+    }
+  }
+}
+
 const UPSERT_NODES = `
 UNWIND $rows AS row
 MERGE (n {id: row.vertex})
@@ -250,6 +301,16 @@ SET n:GraphNode,
     n.locationEndLine = row.locationEndLine
 `;
 
+const UPSERT_REPOSITORY_STATE = `
+UNWIND $rows AS row
+MERGE (state {id: row.stateVertex})
+SET state:RepositoryState,
+    state.repositoryId = row.repositoryId,
+    state.revision = row.revision,
+    state.ingestionKey = row.ingestionKey,
+    state.status = row.status
+`;
+
 const DELETE_STALE_NODES = `
 MATCH (n:GraphNode)
 WHERE n.repositoryId = $repositoryId AND n.ingestionKey <> $ingestionKey
@@ -260,6 +321,12 @@ const DELETE_REPOSITORY_NODES = `
 MATCH (n:GraphNode)
 WHERE n.repositoryId = $repositoryId
 DELETE n
+`;
+
+const DELETE_REPOSITORY_STATE = `
+MATCH (state:RepositoryState)
+WHERE state.repositoryId = $repositoryId
+DELETE state
 `;
 
 function upsertEdges(kind: EdgeKind): string {
@@ -340,6 +407,58 @@ function readProjectedNode(record: Neo4jRecord): GraphNode {
   };
 }
 
+async function replaceRepositoryState(
+  session: Session,
+  graph: Pick<RepositoryGraph, "repositoryId" | "revision">,
+  ingestionKey: string,
+  status: "ingesting" | "ready",
+): Promise<void> {
+  await session.run(UPSERT_REPOSITORY_STATE, {
+    rows: [{
+      stateVertex: vertexId(graph.repositoryId, "__patchdocket_repository_state__"),
+      repositoryId: graph.repositoryId,
+      revision: graph.revision,
+      ingestionKey,
+      status,
+    }],
+  });
+}
+
+async function readReadyRepositoryState(
+  session: Session,
+  repositoryId: string,
+): Promise<{ revision: string; ingestionKey: string } | undefined> {
+  const result = await session.run(
+    `MATCH (state:RepositoryState)
+     WHERE state.repositoryId = $repositoryId
+     RETURN state.status AS status,
+            state.revision AS revision,
+            state.ingestionKey AS ingestionKey
+     LIMIT 1`,
+    { repositoryId },
+  );
+  const record = result.records[0];
+  if (record === undefined) return undefined;
+  if (record.get("status") !== "ready") {
+    throw new Error(`Repository ${repositoryId} ingestion is not complete`);
+  }
+  return {
+    revision: String(record.get("revision")),
+    ingestionKey: String(record.get("ingestionKey")),
+  };
+}
+
+async function assertReadyIngestion(
+  session: Session,
+  repositoryId: string,
+  expectedIngestionKey: string,
+): Promise<void> {
+  const state = await readReadyRepositoryState(session, repositoryId);
+  if (state?.ingestionKey !== expectedIngestionKey) {
+    throw new Error(`Repository ${repositoryId} changed during patch analysis`);
+  }
+}
+
 function batches<T>(values: T[], size: number): T[][] {
   const result: T[][] = [];
   for (let index = 0; index < values.length; index += size) {
@@ -347,4 +466,3 @@ function batches<T>(values: T[], size: number): T[][] {
   }
   return result;
 }
-

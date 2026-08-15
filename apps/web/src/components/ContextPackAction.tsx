@@ -41,9 +41,11 @@ function parsePackHash(state: PackState): string | null {
  */
 export function ContextPackAction({
   request,
+  analysisId,
   source
 }: {
   request: AnalyzePatchRequest;
+  analysisId: string;
   source: DataSource;
 }) {
   const [state, setState] = useState<PackState>({ status: "idle", format: "json" });
@@ -54,7 +56,7 @@ export function ContextPackAction({
   async function generate(format: ContextPackFormat) {
     setState({ status: "loading", format });
     try {
-      const result = await fetchContextPack(request, format);
+      const result = await fetchContextPack(request, format, analysisId);
       setState({ status: "ready", format, content: result.content, etag: result.etag });
     } catch (error) {
       setState({

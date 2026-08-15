@@ -9,6 +9,8 @@
 - unsupported changes;
 - explicit resolution records for every requested source location;
 - provenance, an analysis digest, and a SHA-256 pack hash.
+- a source fingerprint over every resolved evidence location, including content
+  excluded by the requested output budget.
 
 The generator does not include wall-clock generation time or the analyzer's elapsed duration in the hash. The same semantic analysis, repository contents, and budget produce byte-identical JSON and Markdown.
 
@@ -92,10 +94,17 @@ No source location disappears silently. `sourceLocations`, changed-symbol summar
 
 `PatchAnalysis` carries line locations rather than source-content hashes, so freshness detection is intentionally limited to missing files and invalid current line ranges. Callers that need content-level staleness should ensure the checkout matches `analysis.revision` before generation.
 
+The HTTP API adds a stronger guard for cached UI exports: it records the source
+fingerprint at analysis time and rejects export with `SOURCE_CHANGED` if any
+referenced content differs. Standalone library callers should still ensure their
+checkout matches `analysis.revision`.
+
 ## HTTP API
 
 `POST /v1/context-pack` accepts the patch-analysis request plus:
 
+- `analysisId`: optional ID returned by patch analysis; when supplied, the API
+  exports that exact bounded cached analysis rather than running analysis again;
 - `format`: `json` (default) or `markdown`;
 - `maxCharacters`: 256-100,000;
 - `maxTokens`: 64-25,000.

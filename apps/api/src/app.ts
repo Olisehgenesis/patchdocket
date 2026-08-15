@@ -27,6 +27,7 @@ export interface ApiDependencies {
 }
 
 interface ContextPackRequest extends AnalyzePatchRequest {
+  analysisId?: string;
   format?: "json" | "markdown";
   maxCharacters?: number;
   maxTokens?: number;
@@ -35,6 +36,35 @@ interface ContextPackRequest extends AnalyzePatchRequest {
 export function buildApp(dependencies: ApiDependencies): FastifyInstance {
   const app = Fastify({ logger: dependencies.logger ?? false });
   const version = dependencies.version ?? "0.1.0";
+  const analyses = new Map<string, {
+    analysis: PatchAnalysis;
+    repositoryPath?: string;
+    sourceFingerprint?: string;
+  }>();
+
+  const rememberAnalysis = async (
+    analysis: PatchAnalysis,
+    repositoryPath?: string,
+  ): Promise<PatchAnalysis> => {
+    const sourceFingerprint = repositoryPath === undefined
+      ? undefined
+      : (await buildContextPack(analysis, {
+          repositoryPath,
+          maxCharacters: 256,
+          maxTokens: 64,
+        })).provenance.sourceFingerprint;
+    analyses.delete(analysis.analysisId);
+    analyses.set(analysis.analysisId, {
+      analysis,
+      ...(repositoryPath === undefined ? {} : { repositoryPath }),
+      ...(sourceFingerprint === undefined ? {} : { sourceFingerprint }),
+    });
+    if (analyses.size > 100) {
+      const oldest = analyses.keys().next().value as string | undefined;
+      if (oldest !== undefined) analyses.delete(oldest);
+    }
+    return analysis;
+  };
 
   app.setErrorHandler((error, _request, reply) => {
     if (error instanceof RequestError) {
@@ -106,6 +136,7 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
     unifiedDiff: string;
     maxDepth?: number;
     contextTokenBudget?: number;
+    expectedIngestionKey?: string;
     startedAt: number;
   }): Promise<PatchAnalysis> => {
     const mapping = dependencies.analyzer.mapUnifiedDiffToSymbols(input.unifiedDiff, input.nodes);
@@ -115,13 +146,34 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
       repositoryId: input.repositoryId,
       changedSymbolIds,
       ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }),
+      ...(input.expectedIngestionKey === undefined
+        ? {}
+        : { expectedIngestionKey: input.expectedIngestionKey }),
       limit,
     };
     const context = await dependencies.graph.contextObligations(query);
     const tests = await dependencies.graph.testObligations(query);
     const stats = await dependencies.graph.stats(input.repositoryId);
+    if (input.expectedIngestionKey !== undefined) {
+      const current = await dependencies.graph.repository(input.repositoryId);
+      if (current?.ingestionKey !== input.expectedIngestionKey) {
+        throw new RequestError(
+          409,
+          "REPOSITORY_CHANGED",
+          `Repository ${input.repositoryId} changed during patch analysis`,
+        );
+      }
+    }
     const analysis: PatchAnalysis = {
-      analysisId: analysisId(input.repositoryId, input.revision, input.unifiedDiff),
+      analysisId: analysisId(input.repositoryId, input.revision, input.unifiedDiff, {
+        ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }),
+        ...(input.contextTokenBudget === undefined
+          ? {}
+          : { contextTokenBudget: input.contextTokenBudget }),
+        ...(input.expectedIngestionKey === undefined
+          ? {}
+          : { ingestionKey: input.expectedIngestionKey }),
+      }),
       repositoryId: input.repositoryId,
       revision: input.revision,
       changedSymbols: mapping.changedSymbols,
@@ -146,7 +198,15 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
       revision: body.revision,
     });
     await dependencies.graph.ingest(graph);
-    return assembleAnalysis({
+    const snapshot = await dependencies.graph.repository(graph.repositoryId);
+    if (snapshot === undefined || snapshot.revision !== graph.revision) {
+      throw new RequestError(
+        409,
+        "INGESTION_INCOMPLETE",
+        `Repository ${graph.repositoryId} was not ready after ingestion`,
+      );
+    }
+    return rememberAnalysis(await assembleAnalysis({
       repositoryId: graph.repositoryId,
       revision: graph.revision,
       nodes: graph.nodes,
@@ -155,8 +215,9 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
       ...(body.contextTokenBudget === undefined
         ? {}
         : { contextTokenBudget: body.contextTokenBudget }),
+      expectedIngestionKey: snapshot.ingestionKey,
       startedAt,
-    });
+    }), body.repositoryPath);
   };
 
   /**
@@ -186,7 +247,7 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
         { ingestedRevision: snapshot.revision, requestedRevision: body.revision },
       );
     }
-    return assembleAnalysis({
+    const analysis = await assembleAnalysis({
       repositoryId: body.repositoryId,
       revision: snapshot.revision,
       nodes: snapshot.nodes,
@@ -196,7 +257,9 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
         ? {}
         : { contextTokenBudget: body.contextTokenBudget }),
       startedAt,
+      expectedIngestionKey: snapshot.ingestionKey,
     });
+    return rememberAnalysis(analysis);
   };
 
   const analyzeRouteOptions = {
@@ -223,7 +286,28 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
     "/v1/context-pack",
     { schema: { body: contextPackRequestSchema } },
     async (request, reply) => {
-      const analysis = await analyzePatch(request.body);
+      const cached = request.body.analysisId === undefined
+        ? undefined
+        : analyses.get(request.body.analysisId);
+      if (request.body.analysisId !== undefined && cached === undefined) {
+        throw new RequestError(
+          404,
+          "ANALYSIS_NOT_FOUND",
+          `Analysis ${request.body.analysisId} is no longer available; run patch analysis again`,
+        );
+      }
+      if (
+        cached !== undefined
+        && (cached.repositoryPath !== request.body.repositoryPath
+          || cached.analysis.revision !== request.body.revision)
+      ) {
+        throw new RequestError(
+          409,
+          "ANALYSIS_MISMATCH",
+          "The cached analysis does not match this repository path and revision",
+        );
+      }
+      const analysis = cached?.analysis ?? await analyzePatch(request.body);
       const pack = await buildContextPack(analysis, {
         repositoryPath: request.body.repositoryPath,
         ...(request.body.maxCharacters === undefined
@@ -231,6 +315,18 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
           : { maxCharacters: request.body.maxCharacters }),
         ...(request.body.maxTokens === undefined ? {} : { maxTokens: request.body.maxTokens }),
       });
+      const expectedFingerprint = cached?.sourceFingerprint
+        ?? analyses.get(analysis.analysisId)?.sourceFingerprint;
+      if (
+        expectedFingerprint !== undefined
+        && pack.provenance.sourceFingerprint !== expectedFingerprint
+      ) {
+        throw new RequestError(
+        409,
+        "SOURCE_CHANGED",
+        "Repository source changed after analysis; run patch analysis again before exporting",
+        );
+      }
       reply.header("ETag", `"sha256-${pack.packHash}"`);
       if (request.body.format === "markdown") {
         return reply
@@ -317,6 +413,7 @@ const contextPackRequestSchema = {
   ...analyzeRequestSchema,
   properties: {
     ...analyzeRequestSchema.properties,
+    analysisId: { type: "string", minLength: 1, maxLength: 128 },
     format: { type: "string", enum: ["json", "markdown"] },
     maxCharacters: { type: "integer", minimum: 256, maximum: 100000 },
     maxTokens: { type: "integer", minimum: 64, maximum: 25000 },
@@ -373,13 +470,28 @@ function elapsed(startedAt: number): number {
   return Number((performance.now() - startedAt).toFixed(3));
 }
 
-function analysisId(repositoryId: string, revision: string, diff: string): string {
+function analysisId(
+  repositoryId: string,
+  revision: string,
+  diff: string,
+  options: {
+    maxDepth?: number;
+    contextTokenBudget?: number;
+    ingestionKey?: string;
+  },
+): string {
   return createHash("sha256")
     .update(repositoryId)
     .update("\0")
     .update(revision)
     .update("\0")
     .update(diff)
+    .update("\0")
+    .update(JSON.stringify({
+      maxDepth: options.maxDepth ?? 4,
+      contextTokenBudget: options.contextTokenBudget ?? 6_000,
+      ingestionKey: options.ingestionKey ?? "",
+    }))
     .digest("hex")
     .slice(0, 24);
 }

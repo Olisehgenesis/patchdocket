@@ -29,7 +29,16 @@ export function registerAnalyzePatchTool(
       description:
         "Maps a unified diff to changed symbols in a repository's PatchDocket graph and returns graph-backed context obligations and test obligations, plus any changes static analysis could not support.",
       inputSchema: {
-        repositoryPath: z.string().min(1).describe("Path to the repository, resolved by the PatchDocket API process."),
+        repositoryPath: z
+          .string()
+          .min(1)
+          .optional()
+          .describe("Path to analyze and ingest. Provide this or repositoryId, but not both."),
+        repositoryId: z
+          .string()
+          .min(1)
+          .optional()
+          .describe("ID returned by ingest_repository. Uses the persistent graph without re-analyzing source."),
         revision: z.string().min(1).describe("Revision the diff applies against (e.g. a commit SHA)."),
         unifiedDiff: z
           .string()
@@ -56,13 +65,29 @@ export function registerAnalyzePatchTool(
     },
     async (args) => {
       try {
-        const analysis = await apiClient.analyzePatch({
-          repositoryPath: args.repositoryPath,
+        if ((args.repositoryPath === undefined) === (args.repositoryId === undefined)) {
+          throw new Error("Provide exactly one of repositoryPath or repositoryId");
+        }
+        const bounds = {
           revision: args.revision,
           unifiedDiff: args.unifiedDiff,
           ...(args.maxDepth === undefined ? {} : { maxDepth: args.maxDepth }),
           ...(args.contextTokenBudget === undefined ? {} : { contextTokenBudget: args.contextTokenBudget }),
-        });
+        };
+        let analysis: PatchAnalysis;
+        if (args.repositoryId !== undefined) {
+          analysis = await apiClient.analyzeIngestedPatch({
+            repositoryId: args.repositoryId,
+            ...bounds,
+          });
+        } else if (args.repositoryPath !== undefined) {
+          analysis = await apiClient.analyzePatch({
+            repositoryPath: args.repositoryPath,
+            ...bounds,
+          });
+        } else {
+          throw new Error("repositoryPath or repositoryId is required");
+        }
         return jsonResult(bound(analysis, limits.maxListItems), limits);
       } catch (error) {
         return errorResult(error, logger);

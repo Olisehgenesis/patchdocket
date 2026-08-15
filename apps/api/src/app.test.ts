@@ -103,13 +103,14 @@ test("ingests repositories through the analyzer", async (context) => {
 });
 
 test("analyzes a patch into evidence-backed context and tests", async (context) => {
+  const repositoryPath = await mkdtemp(join(tmpdir(), "patchdocket-api-analysis-"));
   const app = buildApp({ graph: new InMemoryGraphStore(), analyzer });
   context.after(() => app.close());
   const response = await app.inject({
     method: "POST",
     url: "/v1/patches/analyze",
     payload: {
-      repositoryPath: "/repo",
+      repositoryPath,
       revision: "abc",
       unifiedDiff: "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-old\n+new",
       maxDepth: 3,
@@ -127,13 +128,14 @@ test("analyzes a patch into evidence-backed context and tests", async (context) 
 });
 
 test("supports the web client's unversioned patch analysis route", async (context) => {
+  const repositoryPath = await mkdtemp(join(tmpdir(), "patchdocket-api-unversioned-"));
   const app = buildApp({ graph: new InMemoryGraphStore(), analyzer });
   context.after(() => app.close());
   const response = await app.inject({
     method: "POST",
     url: "/patches/analyze",
     payload: {
-      repositoryPath: "/repo",
+      repositoryPath,
       revision: "abc",
       unifiedDiff: "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-old\n+new",
     },
@@ -169,6 +171,70 @@ test("builds a deterministic IDE context pack from live analysis", async (contex
   assert.equal(body.provenance.analysisId.length, 24);
   assert.equal(body.changedSymbols[0].sourceStatus, "included");
   assert.equal(body.snippets[0].path, "src/a.ts");
+});
+
+test("builds a context pack from the exact cached analysis shown by the client", async (context) => {
+  const repositoryPath = await mkdtemp(join(tmpdir(), "patchdocket-api-cached-pack-"));
+  await mkdir(join(repositoryPath, "src"), { recursive: true });
+  await writeFile(join(repositoryPath, "src/a.ts"), "export function changed() {\n  return 1;\n}\n");
+  let analysisCalls = 0;
+  const countingAnalyzer = {
+    ...analyzer,
+    async analyzeRepository() {
+      analysisCalls += 1;
+      return graph;
+    },
+  };
+  const app = buildApp({ graph: new InMemoryGraphStore(), analyzer: countingAnalyzer });
+  context.after(() => app.close());
+  const request = {
+    repositoryPath,
+    revision: "abc",
+    unifiedDiff: "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -2 +2 @@\n-  return 1;\n+  return 2;",
+  };
+  const analyzed = await app.inject({
+    method: "POST",
+    url: "/v1/patches/analyze",
+    payload: request,
+  });
+  const analysisId = analyzed.json().analysisId as string;
+  const packed = await app.inject({
+    method: "POST",
+    url: "/v1/context-pack",
+    payload: { ...request, analysisId, format: "json" },
+  });
+
+  assert.equal(packed.statusCode, 200);
+  assert.equal(packed.json().provenance.analysisId, analysisId);
+  assert.equal(analysisCalls, 1);
+});
+
+test("rejects cached context-pack export when referenced source changed", async (context) => {
+  const repositoryPath = await mkdtemp(join(tmpdir(), "patchdocket-api-stale-pack-"));
+  await mkdir(join(repositoryPath, "src"), { recursive: true });
+  const sourcePath = join(repositoryPath, "src/a.ts");
+  await writeFile(sourcePath, "export function changed() {\n  return 1;\n}\n");
+  const app = buildApp({ graph: new InMemoryGraphStore(), analyzer });
+  context.after(() => app.close());
+  const request = {
+    repositoryPath,
+    revision: "abc",
+    unifiedDiff: "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -2 +2 @@\n-  return 1;\n+  return 2;",
+  };
+  const analyzed = await app.inject({
+    method: "POST",
+    url: "/v1/patches/analyze",
+    payload: request,
+  });
+  await writeFile(sourcePath, "export function changed() {\n  return 99;\n}\n");
+  const packed = await app.inject({
+    method: "POST",
+    url: "/v1/context-pack",
+    payload: { ...request, analysisId: analyzed.json().analysisId, format: "json" },
+  });
+
+  assert.equal(packed.statusCode, 409);
+  assert.equal(packed.json().error.code, "SOURCE_CHANGED");
 });
 
 test("returns explicit validation errors", async (context) => {

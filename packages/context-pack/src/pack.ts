@@ -136,6 +136,7 @@ export interface ContextPack {
     generatorVersion: string;
     analysisId: string;
     analysisHash: string;
+    sourceFingerprint: string;
     repositoryId: string;
     revision: string;
     sourceRoot: ".";
@@ -819,6 +820,15 @@ export async function buildContextPack(
       generatorVersion: GENERATOR_VERSION,
       analysisId: analysis.analysisId,
       analysisHash: digest(semanticAnalysis(analysis)),
+      sourceFingerprint: digest(
+        resolvedSources.map((source) => ({
+          location: source.candidate.location,
+          status: source.status,
+          ...(source.status === "available"
+            ? { content: source.content }
+            : { detail: source.detail }),
+        })),
+      ),
       repositoryId: analysis.repositoryId,
       revision: analysis.revision,
       sourceRoot: "." as const,

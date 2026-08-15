@@ -74,7 +74,8 @@ export function isLiveApiConfigured(): boolean {
 
 export async function fetchContextPack(
   request: AnalyzePatchRequest,
-  format: ContextPackFormat
+  format: ContextPackFormat,
+  analysisId: string
 ): Promise<ContextPackFetchResult> {
   if (!apiUrl) {
     throw new Error("VITE_PATCHDOCKET_API_URL is required to fetch a live context pack.");
@@ -83,7 +84,7 @@ export async function fetchContextPack(
   const response = await fetch(`${apiUrl}${contextPackPath}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...request, format })
+    body: JSON.stringify({ ...request, format, analysisId })
   });
 
   if (!response.ok) {

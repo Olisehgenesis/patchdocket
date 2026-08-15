@@ -39,7 +39,7 @@ there is no generic "run a query" or "run a command" tool.
 | --- | --- | --- |
 | `health` | `GET /health` | Checks whether the PatchDocket API and its graph store are reachable. Call this first. |
 | `ingest_repository` | `POST /v1/repositories/ingest` | Analyzes a local repository into the graph store, without a diff. |
-| `analyze_patch` | `POST /v1/patches/analyze` | Maps a unified diff to changed symbols and returns graph-backed context and test obligations. |
+| `analyze_patch` | `POST /v1/patches/analyze` or `/v1/patches/analyze-ingested` | Maps a unified diff to changed symbols. Supply `repositoryId` from ingestion to reuse the persistent graph. |
 | `build_context_pack` | `POST /v1/context-pack` | Renders a deterministic, budgeted context pack (JSON or Markdown) for a patch. |
 
 ### `health`
@@ -57,7 +57,8 @@ No input. Returns `{ status, hydraDb, version }`.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `repositoryPath` | string | yes | |
+| `repositoryPath` | string | one of path/ID | Analyzes and ingests this checkout before retrieval. |
+| `repositoryId` | string | one of path/ID | Reuses the revision-matched graph returned by `ingest_repository`. |
 | `revision` | string | yes | |
 | `unifiedDiff` | string | yes | Bounded by `PATCHDOCKET_MCP_MAX_DIFF_CHARS` (default 2,000,000 chars). |
 | `maxDepth` | integer 1-8 | no | Max reverse-traversal depth. |
@@ -70,8 +71,8 @@ for the complete result.
 
 ### `build_context_pack`
 
-Same `repositoryPath`/`revision`/`unifiedDiff`/`maxDepth`/`contextTokenBudget`
-fields as `analyze_patch`, plus:
+Uses `repositoryPath`, `revision`, `unifiedDiff`, `maxDepth`, and
+`contextTokenBudget` from the source-analysis mode of `analyze_patch`, plus:
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |

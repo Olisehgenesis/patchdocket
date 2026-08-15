@@ -120,14 +120,11 @@ const jobToCalculate = path(
   "Invoice finalization reuses the changed calculation."
 );
 
-const configToCalculate = path(
-  [nodes.config, nodes.preview, nodes.calculate],
-  [
-    edge("e:preview-config", "READS_CONFIG", nodes.preview, nodes.config, 0.91),
-    edge("e:preview-calc", "CALLS", nodes.preview, nodes.calculate, 0.94)
-  ],
+const previewToCalculate = path(
+  [nodes.preview, nodes.calculate],
+  [edge("e:preview-calc", "CALLS", nodes.preview, nodes.calculate, 0.94)],
   0.88,
-  "Order previews share the calculation and depend on tax rounding configuration."
+  "Order previews share the changed total calculation."
 );
 
 const context: ContextObligation[] = [
@@ -144,10 +141,10 @@ const context: ContextObligation[] = [
     path: jobToCalculate
   },
   {
-    node: nodes.config,
-    reason: "Regional tax output still passes through configured rounding behavior.",
+    node: nodes.preview,
+    reason: "Order previews can diverge when total rounding changes.",
     score: 0.88,
-    path: configToCalculate
+    path: previewToCalculate
   }
 ];
 

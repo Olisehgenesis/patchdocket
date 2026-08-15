@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 
 import type {
+  AnalyzeIngestedPatchRequest,
   AnalyzePatchRequest,
   HealthResponse,
   IngestRepositoryRequest,
@@ -18,6 +19,7 @@ export interface MockApiHandlers {
   health?(): HealthResponse | Promise<HealthResponse>;
   ingestRepository?(body: IngestRepositoryRequest): IngestRepositoryResponse | Promise<IngestRepositoryResponse>;
   analyzePatch?(body: AnalyzePatchRequest): PatchAnalysis | Promise<PatchAnalysis>;
+  analyzeIngestedPatch?(body: AnalyzeIngestedPatchRequest): PatchAnalysis | Promise<PatchAnalysis>;
   buildContextPack?(
     body: AnalyzePatchRequest & { format?: string },
   ): { status: number; contentType: string; body: string } | Promise<{ status: number; contentType: string; body: string }>;
@@ -98,6 +100,14 @@ async function route(request: IncomingMessage, response: ServerResponse, handler
     if (request.method === "POST" && path === "/v1/patches/analyze") {
       const body = await readJson<AnalyzePatchRequest>(request);
       const result = await (handlers.analyzePatch ? handlers.analyzePatch(body) : Promise.resolve(DEFAULT_ANALYSIS));
+      send(response, 200, result);
+      return;
+    }
+    if (request.method === "POST" && path === "/v1/patches/analyze-ingested") {
+      const body = await readJson<AnalyzeIngestedPatchRequest>(request);
+      const result = await (handlers.analyzeIngestedPatch
+        ? handlers.analyzeIngestedPatch(body)
+        : Promise.resolve(DEFAULT_ANALYSIS));
       send(response, 200, result);
       return;
     }

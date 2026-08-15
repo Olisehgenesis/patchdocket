@@ -361,7 +361,11 @@ export function App() {
           </section>
         </div>
 
-        <ContextPackAction request={result.request} source={result.source} />
+        <ContextPackAction
+          request={result.request}
+          analysisId={analysis.analysisId}
+          source={result.source}
+        />
 
         <Metrics result={result} />
       </main>

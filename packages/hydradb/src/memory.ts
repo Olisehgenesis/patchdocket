@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { GraphEdge, GraphNode, RepositoryGraph } from "@patchproof/shared";
 
 import {
@@ -19,6 +20,7 @@ import { normalizeBatchSize } from "./types.js";
 
 interface StoredGraph {
   revision: string;
+  ingestionKey: string;
   nodes: Map<string, GraphNode>;
   edges: Map<string, GraphEdge>;
 }
@@ -35,6 +37,7 @@ export class InMemoryGraphStore implements GraphStore, GraphReader {
     validateGraph(graph);
     this.#graphs.set(graph.repositoryId, {
       revision: graph.revision,
+      ingestionKey: randomUUID(),
       nodes: new Map(graph.nodes.map((node) => [node.id, structuredClone(node)])),
       edges: new Map(graph.edges.map((edge) => [edge.id, structuredClone(edge)])),
     });
@@ -65,20 +68,33 @@ export class InMemoryGraphStore implements GraphStore, GraphReader {
     return {
       repositoryId,
       revision: graph.revision,
+      ingestionKey: graph.ingestionKey,
       nodes: [...graph.nodes.values()].map((node) => structuredClone(node)),
     };
   }
 
   async evidencePaths(query: GraphQuery) {
+    this.#assertIngestion(query);
     return collectEvidencePaths(this, query);
   }
 
   async contextObligations(query: GraphQuery) {
+    this.#assertIngestion(query);
     return collectContextObligations(this, query);
   }
 
   async testObligations(query: GraphQuery) {
+    this.#assertIngestion(query);
     return collectTestObligations(this, query);
+  }
+
+  #assertIngestion(query: GraphQuery): void {
+    if (
+      query.expectedIngestionKey !== undefined
+      && this.#graphs.get(query.repositoryId)?.ingestionKey !== query.expectedIngestionKey
+    ) {
+      throw new Error(`Repository ${query.repositoryId} changed during patch analysis`);
+    }
   }
 
   async nodes(repositoryId: string, ids: string[]): Promise<GraphNode[]> {
