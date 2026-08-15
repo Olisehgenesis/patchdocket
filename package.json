@@ -11,11 +11,11 @@
     "fixtures/*"
   ],
   "scripts": {
-    "build:packages": "npm run build -w @patchproof/shared && npm run build -w @patchproof/analyzer && npm run build -w @patchproof/context-pack && npm run build -w @patchproof/hydradb",
+    "build:packages": "npm run build -w @patchproof/shared && npm run build -w @patchproof/analyzer && npm run build -w @patchproof/context-pack && npm run build -w @patchproof/hydradb && npm run build -w @patchproof/mcp",
     "build": "npm run build:packages && npm run build -w @patchproof/api && npm run build -w @patchproof/web && npm run build -w @patchproof/evals && npm run build -w patchproof-checkout-webhook-fixture",
     "dev": "npm run dev --workspaces --if-present",
-    "test": "npm run build:packages && npm run test -w @patchproof/analyzer && npm run test -w @patchproof/context-pack && npm run test -w @patchproof/hydradb && npm run test -w @patchproof/api && npm run test -w @patchproof/web && npm run test -w @patchproof/evals && npm run build -w patchproof-checkout-webhook-fixture && npm run test -w patchproof-checkout-webhook-fixture",
-    "typecheck": "npm run build:packages && npm run typecheck -w @patchproof/shared && npm run typecheck -w @patchproof/analyzer && npm run typecheck -w @patchproof/context-pack && npm run typecheck -w @patchproof/hydradb && npm run typecheck -w @patchproof/api && npm run typecheck -w @patchproof/web && npm run typecheck -w @patchproof/evals",
+    "test": "npm run build:packages && npm run test -w @patchproof/analyzer && npm run test -w @patchproof/context-pack && npm run test -w @patchproof/hydradb && npm run test -w @patchproof/mcp && npm run test -w @patchproof/api && npm run test -w @patchproof/web && npm run test -w @patchproof/evals && npm run build -w patchproof-checkout-webhook-fixture && npm run test -w patchproof-checkout-webhook-fixture",
+    "typecheck": "npm run build:packages && npm run typecheck -w @patchproof/shared && npm run typecheck -w @patchproof/analyzer && npm run typecheck -w @patchproof/context-pack && npm run typecheck -w @patchproof/hydradb && npm run typecheck -w @patchproof/mcp && npm run typecheck -w @patchproof/api && npm run typecheck -w @patchproof/web && npm run typecheck -w @patchproof/evals",
     "lint": "npm run lint --workspaces --if-present"
   },
   "engines": {

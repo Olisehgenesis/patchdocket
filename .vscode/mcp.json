@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "patchdocket": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/packages/mcp/dist/bin.js"],
+      "env": {
+        "PATCHDOCKET_API_URL": "http://127.0.0.1:3001"
+      }
+    }
+  }
+}
