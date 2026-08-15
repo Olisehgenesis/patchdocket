@@ -1,7 +1,199 @@
 # PatchProof
 
-PatchProof compiles an AI-generated code patch into the graph-proven context it
-must consider and the tests it must pass.
+**Graph-proven context and test obligations for AI-generated patches.**
 
-The project is under active construction for Hack Hydra 2026.
+An AI can produce a plausible diff while missing a distant caller, framework
+entrypoint, configuration dependency, or test. PatchProof analyzes a TypeScript
+repository into a source-backed graph, maps a proposed diff to changed symbols,
+and returns the context a reviewer must inspect and the tests the patch must
+pass. Every recommendation includes its graph path. If static analysis cannot
+support a claim, PatchProof reports the unsupported change instead.
 
+PatchProof is a Hack Hydra 2026 project.
+
+## Why a graph
+
+Code impact is relational, not merely similar text. PatchProof records symbols,
+files, entrypoints, configuration reads, and tests as nodes; calls, imports,
+dispatch, containment, coverage, and patch changes are typed edges. HydraDB is
+the durable retrieval engine for bounded reverse traversals from changed
+symbols. The returned paths are retained as evidence in the patch contract.
+
+This is meaningful HydraDB usage: ingestion and patch review are separate
+operations over a persistent graph, and impact is established by traversable
+relationships rather than a visualization or a hard-coded lookup.
+
+## Architecture
+
+```text
+TypeScript repository --> deterministic analyzer --> HydraDB property graph
+          patch diff --> changed-symbol mapper --> bounded reverse traversal
+                                                   |
+                                                   v
+                                     evidence paths + test obligations
+                                                   |
+                                                   v
+                                            API --> web review UI
+```
+
+| Workspace | Responsibility |
+|---|---|
+| `packages/analyzer` | Repository facts, diff mapping, and conservative static edges |
+| `packages/hydradb` | Idempotent graph persistence and bounded impact queries |
+| `apps/api` | Ingestion, patch-analysis, demo, and health endpoints |
+| `apps/web` | Focused evidence and test-obligation review |
+| `evals` | Reproducible fixtures and quality measurements |
+| `infra` | HydraDB bootstrap and live write/read verification |
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for system boundaries and
+[docs/GRAPH_SCHEMA.md](docs/GRAPH_SCHEMA.md) for the schema and query rationale.
+
+## Local setup
+
+### Requirements
+
+- Docker Engine with Compose v2
+- Node.js 22 or newer for host development
+- `curl` for the HydraDB smoke test
+- `openssl` to generate the local auth token (or set a token explicitly)
+
+The local runtime follows HydraDB OSS's documented single-node requirements:
+object-store-local mode, pre-created durable and cache directories, file-based
+auth, a 32 MiB Rust thread stack, and explicit plaintext transport for local
+development. Ports bind only to `127.0.0.1`.
+
+```bash
+# Creates ignored hydradb-data/{store,cache}, a 0600 auth token, and compose.env.
+./infra/bootstrap-hydradb.sh
+
+# Start HydraDB and prove readiness plus an authenticated write/read round trip.
+docker compose --env-file hydradb-data/compose.env up -d hydradb
+./infra/hydradb-smoke.sh
+
+# Install and run the application on the host.
+npm ci
+npm run build
+npm run start -w @patchproof/api
+```
+
+In another terminal, start the UI in its built-in demo/fallback mode:
+
+```bash
+npm run dev -w @patchproof/web
+```
+
+Open <http://localhost:5173>. The API health endpoint is
+<http://localhost:3001/health>.
+
+To run the complete containerized stack instead:
+
+```bash
+docker compose --env-file hydradb-data/compose.env --profile app up --build -d
+```
+
+The containerized web app uses an Nginx same-origin `/api` proxy so browsers do
+not need cross-origin access to the API. Its API settings are baked at build
+time. Override them only when the browser must reach a different API origin
+that permits CORS:
+
+```bash
+VITE_PATCHPROOF_API_URL=https://patchproof-api.example \
+VITE_PATCHPROOF_API_MODE=api \
+VITE_PATCHPROOF_ANALYZE_PATH=/v1/patches/analyze \
+  docker compose --env-file hydradb-data/compose.env --profile app up --build -d
+```
+
+### HydraDB image pin
+
+Compose pins
+`ghcr.io/hydra-db/hydradb@sha256:db78309a233be54662db29744047e985a39b51c45a270d1a1f47c31a62cdb709`.
+On 2026-08-15, `docker manifest inspect` showed that digest as the official
+`latest` OCI index with both `linux/amd64` and `linux/arm64` images. HydraDB's
+public repository did not expose a stable release through GitHub's "latest
+release" endpoint at verification time, so the digest is reproducible but has
+no confirmed semantic-version label.
+
+If the registry retires that digest, inspect an official tag and override it
+without editing Compose:
+
+```bash
+docker buildx imagetools inspect ghcr.io/hydra-db/hydradb:latest
+HYDRADB_IMAGE=ghcr.io/hydra-db/hydradb:<verified-tag-or-digest> \
+  docker compose --env-file hydradb-data/compose.env up -d hydradb
+```
+
+Do not use an unverified moving tag for a judged or reproduced run.
+
+## Demo workflow
+
+1. Ingest the bundled TypeScript repository fixture.
+2. Submit its unified diff for analysis.
+3. Inspect changed symbols, ranked context, and runnable test obligations.
+4. Expand an obligation to verify the source-backed path.
+5. Review unsupported changes instead of treating missing evidence as safety.
+
+The timed presentation is in [docs/DEMO.md](docs/DEMO.md).
+
+## Evaluation
+
+Run the checked-in test and evaluation surfaces:
+
+```bash
+npm test
+npm run typecheck
+npm run build
+npm run evaluate -w @patchproof/evals
+```
+
+The evaluator defaults to the immutable `fixtures/checkout-webhook-service`
+corpus and writes JSON plus Markdown reports under `evals/reports/`. It measures
+affected context/file/symbol recall at budget, owed-test precision and recall,
+disconnected-hit rate, context size, and measured retrieval/scoring latency.
+The included lexical baseline reports evidence-path validity as unavailable;
+do not present that baseline as graph retrieval. Report only output from the
+current run. This README intentionally makes no unmeasured latency, throughput,
+language-compatibility, or correctness claims.
+
+## Exact teardown
+
+Stop application containers while preserving the graph:
+
+```bash
+docker compose --env-file hydradb-data/compose.env --profile app down
+```
+
+The graph remains in `hydradb-data/store`. To remove only PatchProof's local
+HydraDB data, first stop the stack, then delete the named paths explicitly:
+
+```bash
+rm -rf hydradb-data/store hydradb-data/cache
+rm -f hydradb-data/auth-token hydradb-data/compose.env
+```
+
+These commands do not prune Docker globally and do not remove unrelated
+volumes, images, containers, or directories.
+
+## Limitations
+
+- The hackathon MVP analyzes TypeScript repositories only.
+- Static analysis is conservative; dynamic imports, reflection, runtime
+  dependency injection, and generated code may be reported as unsupported.
+- A graph path is evidence of a dependency, not proof that a patch is correct.
+- Traversal depth and result count are bounded, so very deep impacts can be
+  omitted by configuration.
+- The local Compose profile is single-node, plaintext, and loopback-only. It is
+  not a production HydraDB deployment.
+
+## Attribution and compliance
+
+PatchProof is an original Hack Hydra 2026 submission built during the event.
+It uses the open-source
+[HydraDB graph database](https://github.com/hydra-db/hydradb), distributed
+separately under AGPL-3.0, through its published container image and documented
+Bolt/HTTP interfaces. PatchProof is licensed under [Apache-2.0](LICENSE);
+HydraDB is not vendored or relicensed here.
+
+No hosted service, benchmark result, compatibility guarantee, or HydraDB
+endorsement is implied. The demo can be reproduced locally from the commands
+above, and the included evaluation uses checked-in fixtures rather than private
+data.

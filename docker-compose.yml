@@ -1,0 +1,90 @@
+name: patchproof
+
+services:
+  hydradb:
+    image: ${HYDRADB_IMAGE:-ghcr.io/hydra-db/hydradb@sha256:db78309a233be54662db29744047e985a39b51c45a270d1a1f47c31a62cdb709}
+    user: "${HYDRADB_UID:-10001}:${HYDRADB_GID:-10001}"
+    environment:
+      CLOUD_PROVIDER: local
+      LOCAL_PATH: /data/store
+      GRAPH_NAMESPACE: ${HYDRADB_GRAPH_NAMESPACE:-default}
+      GRAPH_ID: ${HYDRADB_GRAPH_ID:-default}
+      GRAPH_CELL_ID: ${HYDRADB_CELL_ID:-cell-0}
+      GRAPH_CELLS: ${HYDRADB_CELL_ID:-cell-0}
+      GRAPH_NODE_ID: node-0
+      GRAPH_BOLT_ADDR: 0.0.0.0:7687
+      GRAPH_HTTP_ADDR: 0.0.0.0:8443
+      GRAPH_ADMIN_ADDR: 0.0.0.0:9090
+      GRAPH_BOLT_NODE_ADDRESSES: node-0=127.0.0.1:7687
+      GRAPH_ADVERTISED_BOLT_ADDR: 127.0.0.1:7687
+      GRAPH_DATA_CACHE_DIR: /data/cache
+      GRAPH_AUTH_TOKEN_FILE: /data/auth-token
+      GRAPH_ALLOW_PLAINTEXT: "true"
+      RUST_MIN_STACK: "33554432"
+    ports:
+      - "127.0.0.1:${HYDRADB_BOLT_PORT:-7687}:7687"
+      - "127.0.0.1:${HYDRADB_HTTP_PORT:-8443}:8443"
+      - "127.0.0.1:${HYDRADB_ADMIN_PORT:-9090}:9090"
+    volumes:
+      - type: bind
+        source: ${HYDRADB_DATA_DIR:-./hydradb-data}
+        target: /data
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9090 &&
+          printf 'GET /readyz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '200 OK' <&3
+      interval: 3s
+      timeout: 2s
+      retries: 40
+      start_period: 5s
+    restart: unless-stopped
+
+  api:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      HYDRADB_URI: bolt://hydradb:7687
+      HYDRADB_USERNAME: ${HYDRADB_USERNAME:-neo4j}
+      HYDRADB_PASSWORD: ${HYDRADB_PASSWORD:?Run infra/bootstrap-hydradb.sh and use its compose.env file}
+      PATCHPROOF_DEMO_MODE: ${PATCHPROOF_DEMO_MODE:-true}
+    ports:
+      - "127.0.0.1:${API_PORT:-3001}:3001"
+    depends_on:
+      hydradb:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3001/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        VITE_PATCHPROOF_API_URL: ${VITE_PATCHPROOF_API_URL:-/api}
+        VITE_PATCHPROOF_API_MODE: ${VITE_PATCHPROOF_API_MODE:-api}
+        VITE_PATCHPROOF_ANALYZE_PATH: ${VITE_PATCHPROOF_ANALYZE_PATH:-/v1/patches/analyze}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
