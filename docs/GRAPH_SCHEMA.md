@@ -1,6 +1,6 @@
 # Graph schema and query rationale
 
-PatchProof models code as a property graph because the question it answers is
+PatchDocket models code as a property graph because the question it answers is
 relational: "what can reach this changed symbol, and which tests cover those
 paths?" HydraDB persists the graph and executes the bounded reverse traversals
 used to answer it.
@@ -42,7 +42,7 @@ optional source evidence.
 
 Deterministic IDs make re-ingestion idempotent. Confidence is retained because
 conservative static analysis can distinguish exact edges from explicitly
-qualified uncertainty. PatchProof never upgrades an unresolved dynamic call
+qualified uncertainty. PatchDocket never upgrades an unresolved dynamic call
 into a fact.
 
 ## Query shape
@@ -63,8 +63,8 @@ RETURN path, affected
 LIMIT $resultLimit
 ```
 
-The implementation may split this into label-specific queries or use HydraDB's
-native bounded path procedures. The invariants are more important than the
+The production implementation uses HydraDB's native bounded `algo.SSpaths`
+procedure once per changed symbol. The invariants are more important than the
 surface syntax:
 
 - every obligation includes the complete source-backed path;

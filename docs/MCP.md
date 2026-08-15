@@ -8,10 +8,9 @@ existing local PatchDocket API (`@patchproof/api`) -- it does not talk to
 HydraDB, the analyzer, or the filesystem directly, and it does not execute
 shell commands.
 
-> **Naming note.** PatchDocket is the current product name (formerly
-> "PatchProof"), being renamed centrally across the project. This package's
-> internal npm scope remains `@patchproof` during that migration, but every
-> user-facing tool name, description, and log line says PatchDocket.
+> **Package scope.** The public product is **PatchDocket**. The internal npm
+> scope remains `@patchproof` for compatibility; every user-facing tool name,
+> description, and log line uses PatchDocket.
 
 ## Architecture
 

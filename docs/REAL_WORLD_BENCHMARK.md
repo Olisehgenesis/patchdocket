@@ -1,6 +1,6 @@
 # Real-world TypeScript benchmark
 
-PatchProof's real-world corpus is seven historical patches from
+PatchDocket's real-world corpus is seven historical patches from
 [Valibot](https://github.com/open-circle/valibot), a maintained TypeScript
 validation library distributed under the MIT license. The corpus is deliberately
 small: it acquires only the exact Git objects needed for four behavior fixes and
@@ -14,7 +14,7 @@ changes, curated impact expectations, and explicit negatives.
 ## Reproduce
 
 Requirements are Git, network access for the first acquisition, and Node.js 22
-or newer. From the PatchProof repository root:
+or newer. From the PatchDocket repository root:
 
 ```bash
 node benchmarks/real-world/scripts/acquire.mjs
@@ -70,7 +70,7 @@ The benchmark keeps facts and judgments separate:
 - **Negative scenarios** have empty TypeScript source and unit-test expectations.
   They test whether retrieval invents code impact for website or CI-only work.
 
-A PatchProof evaluation should analyze each materialized patch against its base
+A PatchDocket evaluation should analyze each materialized patch against its base
 commit, compare returned affected files and owed tests with `groundTruth`, and
 count any returned `explicitNegatives` as disconnected hits. Report positive and
 negative scenarios separately; an empty expected set is not evidence of recall.
@@ -83,10 +83,9 @@ npm run evaluate:real-world -w @patchproof/evals
 ```
 
 It materializes every base under `.runtime/checkouts/`, executes the production
-analyzer, and compares lexical, depth-1 direct-reference, graph, and graph
-without test-origin edges under equal budgets. Results are committed at
-`evals/reports/real-world-retrieval.{json,md}`. A hybrid result is intentionally
-absent because this revision has no production hybrid retriever.
+analyzer, and compares lexical, depth-1 direct-reference, graph, hybrid, and
+graph without test-origin edges under equal budgets. Results are committed at
+`evals/reports/real-world-retrieval.{json,md}`.
 
 ## Why Valibot
 

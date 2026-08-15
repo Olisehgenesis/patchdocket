@@ -1,4 +1,4 @@
-# PatchProof Track 2B evaluation
+# PatchDocket Track 2B evaluation
 
 The Track 2B comparison is implemented in `evals/` and uses the 12 immutable
 checkout/webhook scenarios. Run it from the repository root:

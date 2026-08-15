@@ -16,13 +16,13 @@ network-dependent repository.
 
 Show a small AI-generated patch. Explain that a text diff does not reveal every
 caller, entrypoint, configuration dependency, or test that can make the patch
-unsafe. PatchProof turns the patch into a review contract: context the reviewer
+unsafe. PatchDocket turns the patch into a review contract: context the reviewer
 must inspect and tests the patch must pass.
 
 ## 0:30-1:05 - build the code graph
 
 Ingest the demo repository. Point out the resulting counts, then show that
-PatchProof records source-backed files, symbols, entrypoints, configuration
+PatchDocket records source-backed files, symbols, entrypoints, configuration
 reads, types, and tests as graph nodes. Calls, imports, inheritance, type
 references, startup/route registration, configuration, and test coverage become
 typed edges. Emphasize that HydraDB is the queryable retrieval layer, not a
@@ -38,9 +38,9 @@ Submit the bundled diff. Walk through:
 3. test obligations with runnable commands and graph paths;
 4. unsupported changes, if present, rather than invented certainty.
 
-Open one obligation and read its path aloud: changed symbol, reverse caller,
-entrypoint or test. Change the traversal depth once to demonstrate that the
-result is a bounded graph query, not a hard-coded list.
+Open one obligation and read its path aloud from the affected caller or test to
+the changed symbol. Change the traversal depth once to demonstrate HydraDB's
+native bounded path retrieval, not a hard-coded list.
 
 Then call `POST /v1/context-pack` for the same patch and show its stable ETag,
 budgeted snippets, runnable tests, and exact evidence paths. This is the artifact
@@ -66,6 +66,6 @@ Show both checked-in reports. On the controlled suite, graph beats lexical
 file/symbol recall while eliminating disconnected hits. On seven real Valibot
 patches, graph and hybrid return no code for all three documentation/CI negative
 controls, while lexical returns false-positive code and tests for all three.
-Close with: PatchProof does not claim to prove a patch correct; it makes the
+Close with: PatchDocket does not claim to prove a patch correct; it makes the
 static evidence and uncertainty inspectable, reproducible, and difficult for an
 AI reviewer to skip.

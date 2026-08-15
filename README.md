@@ -1,29 +1,32 @@
-# PatchProof
+# PatchDocket
 
 **Graph-proven context and test obligations for AI-generated patches.**
 
 An AI can produce a plausible diff while missing a distant caller, framework
-entrypoint, configuration dependency, or test. PatchProof analyzes a TypeScript
+entrypoint, configuration dependency, or test. PatchDocket analyzes a TypeScript
 repository into a source-backed graph, maps a proposed diff to changed symbols,
 and returns the context a reviewer must inspect and the tests the patch must
 pass. Every recommendation includes its graph path. If static analysis cannot
-support a claim, PatchProof reports the unsupported change instead.
+support a claim, PatchDocket reports the unsupported change instead.
 
-PatchProof is a Hack Hydra 2026 project.
+PatchDocket is a Hack Hydra 2026 project.
 
 ## Why a graph
 
-Code impact is relational, not merely similar text. PatchProof records symbols,
+Code impact is relational, not merely similar text. PatchDocket records symbols,
 types, files, entrypoints, configuration reads, and tests as nodes; calls,
 imports, inheritance, type references, startup/route registration, containment,
 coverage, and patch changes are typed edges. HydraDB is the durable retrieval
-engine for bounded reverse traversals from changed symbols. The returned paths
+engine for native bounded `algo.SSpaths` reverse traversals from changed symbols. The returned paths
 are retained as evidence in the patch contract and can be rendered as a
 deterministic, budgeted context pack for an IDE assistant.
 
 This is meaningful HydraDB usage: ingestion and patch review are separate
 operations over a persistent graph, and impact is established by traversable
 relationships rather than a visualization or a hard-coded lookup.
+`POST /v1/repositories/ingest` builds the durable graph once;
+`POST /v1/patches/analyze-ingested` then reviews a revision-matched patch
+without rerunning the repository analyzer or re-ingesting graph facts.
 
 ## Architecture
 
@@ -46,6 +49,7 @@ TypeScript repository --> deterministic analyzer --> HydraDB property graph
 | `packages/analyzer` | Repository facts, diff mapping, and conservative static edges |
 | `packages/context-pack` | Deterministic, source-confined IDE context packs |
 | `packages/hydradb` | Idempotent graph persistence and bounded impact queries |
+| `packages/mcp` | Curated PatchDocket tools for MCP-compatible IDE assistants |
 | `apps/api` | Ingestion, patch-analysis, context-pack, demo, and health endpoints |
 | `apps/web` | Focused evidence and test-obligation review |
 | `evals` | Equal-budget retrieval comparisons and real-history measurements |
@@ -96,7 +100,7 @@ To run the complete containerized stack instead:
 
 ```bash
 docker compose --env-file hydradb-data/compose.env --profile app up --build -d
-./infra/patchproof-smoke.sh
+./infra/patchdocket-smoke.sh
 ```
 
 The containerized UI analyzes the bundled checkout fixture through the real API
@@ -107,9 +111,9 @@ cross-origin access. API settings are baked at build time; override them only
 when the browser must reach a different API origin that permits CORS:
 
 ```bash
-VITE_PATCHPROOF_API_URL=https://patchproof-api.example \
-VITE_PATCHPROOF_API_MODE=api \
-VITE_PATCHPROOF_ANALYZE_PATH=/v1/patches/analyze \
+VITE_PATCHDOCKET_API_URL=https://patchdocket-api.example \
+VITE_PATCHDOCKET_API_MODE=api \
+VITE_PATCHDOCKET_ANALYZE_PATH=/v1/patches/analyze \
   docker compose --env-file hydradb-data/compose.env --profile app up --build -d
 ```
 
@@ -150,10 +154,17 @@ The timed presentation is in [docs/DEMO.md](docs/DEMO.md).
 or Markdown containing changed symbols, ranked snippets, owed test commands,
 complete graph evidence, unsupported changes, source-resolution status, and a
 stable SHA-256 ETag. Character and estimated-token budgets are independently
-bounded. The package also exposes the `patchproof-context-pack` CLI.
+bounded. The package also exposes the `patchdocket-context-pack` CLI.
 
 See [docs/CONTEXT_PACK.md](docs/CONTEXT_PACK.md) for the API, CLI, deterministic
 hashing contract, and repository-confinement rules.
+
+## IDE integration
+
+The stdio MCP server exposes curated `health`, `ingest_repository`,
+`analyze_patch`, and `build_context_pack` tools without exposing raw Cypher.
+It works with MCP-compatible clients including VS Code, Copilot, Cursor, and
+Claude. See [docs/MCP.md](docs/MCP.md) for setup and deployment boundaries.
 
 ## Evaluation
 
@@ -181,6 +192,11 @@ false positives**; lexical also reaches **75% recall** but retrieves code and
 tests for **100%** of negative controls. Acquisition pins full Git SHAs and the
 MIT license digest and is reproducible offline after the first fetch.
 
+The matched-budget Pareto report repeats the same comparison at 1,000, 2,000,
+4,000, and 8,000 characters. Graph file recall rises from **37.5% to 87.5%** as
+budget grows; lexical reaches **100%** at the largest budget but incurs a
+**62.5% disconnected-hit rate**, while graph and hybrid remain at **0%**.
+
 Reports are committed under `evals/reports/`. Methodology and caveats are in
 [docs/EVALUATION.md](docs/EVALUATION.md), and corpus provenance is in
 [docs/REAL_WORLD_BENCHMARK.md](docs/REAL_WORLD_BENCHMARK.md). This README makes
@@ -194,7 +210,7 @@ Stop application containers while preserving the graph:
 docker compose --env-file hydradb-data/compose.env --profile app down
 ```
 
-The graph remains in `hydradb-data/store`. To remove only PatchProof's local
+The graph remains in `hydradb-data/store`. To remove only PatchDocket's local
 HydraDB data, first stop the stack, then delete the named paths explicitly:
 
 ```bash
@@ -218,11 +234,11 @@ volumes, images, containers, or directories.
 
 ## Attribution and compliance
 
-PatchProof is an original Hack Hydra 2026 submission built during the event.
+PatchDocket is an original Hack Hydra 2026 submission built during the event.
 It uses the open-source
 [HydraDB graph database](https://github.com/hydra-db/hydradb), distributed
 separately under AGPL-3.0, through its published container image and documented
-Bolt/HTTP interfaces. PatchProof is licensed under [Apache-2.0](LICENSE);
+Bolt/HTTP interfaces. PatchDocket is licensed under [Apache-2.0](LICENSE);
 HydraDB is not vendored or relicensed here.
 
 No hosted service, benchmark result, compatibility guarantee, or HydraDB

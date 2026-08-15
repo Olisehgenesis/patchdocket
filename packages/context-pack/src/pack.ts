@@ -873,7 +873,7 @@ function codeFence(content: string): string {
 
 export function renderContextPackMarkdown(pack: ContextPack): string {
   const lines: string[] = [
-    "# PatchProof Context Pack",
+    "# PatchDocket Context Pack",
     "",
     `- Pack hash: \`${pack.packHash}\``,
     `- Analysis: \`${pack.provenance.analysisId}\``,

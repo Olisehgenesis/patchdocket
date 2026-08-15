@@ -62,7 +62,7 @@ describe("ContextPackAction", () => {
   });
 
   it("falls back to parsing the pack hash from the markdown body when no ETag is exposed", async () => {
-    const markdown = "# PatchProof Context Pack\n\n- Pack hash: `deadbeef`\n";
+    const markdown = "# PatchDocket Context Pack\n\n- Pack hash: `deadbeef`\n";
     mockedFetchContextPack.mockResolvedValue({
       format: "markdown",
       content: markdown,

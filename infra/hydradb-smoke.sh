@@ -54,15 +54,15 @@ request() {
     --data "$(printf '{"cell_id":"%s","query":"%s"}' "$CELL_ID" "$query")"
 }
 
-request "CREATE (a:PatchProofSmoke {id: $smoke_id})-[:SMOKE_LINK]->(b:PatchProofSmoke {id: $linked_id})" >/dev/null
-response="$(request "MATCH (a:PatchProofSmoke {id: $smoke_id})-[:SMOKE_LINK]->(b) RETURN b.id AS id")"
+request "CREATE (a:PatchDocketSmoke {id: $smoke_id})-[:SMOKE_LINK]->(b:PatchDocketSmoke {id: $linked_id})" >/dev/null
+response="$(request "MATCH (a:PatchDocketSmoke {id: $smoke_id})-[:SMOKE_LINK]->(b) RETURN b.id AS id")"
 
 if ! printf '%s' "$response" | grep -Eq "\"value\"[[:space:]]*:[[:space:]]*$linked_id"; then
   printf 'error: write/read round trip did not return id %s\nresponse: %s\n' "$linked_id" "$response" >&2
   exit 1
 fi
 
-request "MATCH (a:PatchProofSmoke {id: $smoke_id})-[r:SMOKE_LINK]->(b:PatchProofSmoke {id: $linked_id}) DELETE r" >/dev/null
-request "MATCH (n:PatchProofSmoke {id: $smoke_id}) DELETE n" >/dev/null
-request "MATCH (n:PatchProofSmoke {id: $linked_id}) DELETE n" >/dev/null
+request "MATCH (a:PatchDocketSmoke {id: $smoke_id})-[r:SMOKE_LINK]->(b:PatchDocketSmoke {id: $linked_id}) DELETE r" >/dev/null
+request "MATCH (n:PatchDocketSmoke {id: $smoke_id}) DELETE n" >/dev/null
+request "MATCH (n:PatchDocketSmoke {id: $linked_id}) DELETE n" >/dev/null
 printf 'HydraDB readiness and write/read smoke test passed (id=%s).\n' "$smoke_id"

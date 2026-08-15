@@ -1,5 +1,5 @@
 {
-  "name": "patchproof",
+  "name": "patchdocket",
   "version": "0.1.0",
   "private": true,
   "description": "Graph-proven context and test obligations for AI-generated patches.",

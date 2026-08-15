@@ -36,7 +36,7 @@ function parsePackHash(state: PackState): string | null {
 /**
  * Lets a judge request and export the live, deterministic context pack for the patch currently on
  * screen. Only enabled when `source` is `"api"` — i.e. the analysis actually came from a connected
- * PatchProof API — because a demo/fallback analysis has no corresponding live pack to fetch, and
+ * PatchDocket API — because a demo/fallback analysis has no corresponding live pack to fetch, and
  * fabricating one here would misrepresent it as real, hash-verifiable evidence.
  */
 export function ContextPackAction({
@@ -93,8 +93,8 @@ export function ContextPackAction({
       {!available ? (
         <p className="context-pack__notice" role="note">
           Live context pack unavailable — this review is showing {source === "demo" ? "bundled demo" : "fallback demo"}{" "}
-          data, not a connected repository. Set <code>VITE_PATCHPROOF_API_URL</code> (and{" "}
-          <code>VITE_PATCHPROOF_API_MODE=api</code> or <code>auto</code>) to export the real, current pack.
+          data, not a connected repository. Set <code>VITE_PATCHDOCKET_API_URL</code> (and{" "}
+          <code>VITE_PATCHDOCKET_API_MODE=api</code> or <code>auto</code>) to export the real, current pack.
         </p>
       ) : (
         <>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-API_URL="${PATCHPROOF_API_URL:-http://127.0.0.1:3001}"
+API_URL="${PATCHDOCKET_API_URL:-http://127.0.0.1:3001}"
 request_file="$(mktemp)"
 response_file="$(mktemp)"
 pack_file="$(mktemp)"
@@ -46,7 +46,7 @@ if (!pack.changedSymbols?.length) throw new Error("context pack has no changed s
 if (!pack.snippets?.length) throw new Error("context pack has no source snippets");
 if (!pack.evidencePaths?.length) throw new Error("context pack has no evidence paths");
 console.log(
-  `PatchProof context pack passed: ${pack.snippets.length} snippets, `
+  `PatchDocket context pack passed: ${pack.snippets.length} snippets, `
   + `${pack.evidencePaths.length} evidence paths, hash ${pack.packHash.slice(0, 12)}...`,
 );
 NODE
@@ -67,7 +67,7 @@ if (!response.metrics?.graphNodeCount || !response.metrics?.graphEdgeCount) {
   throw new Error("graph metrics are missing");
 }
 console.log(
-  `PatchProof live analysis passed: ${response.context.length} context obligations, `
+  `PatchDocket live analysis passed: ${response.context.length} context obligations, `
   + `${response.tests.length} tests, ${response.metrics.graphNodeCount} nodes, `
   + `${response.metrics.graphEdgeCount} edges.`,
 );

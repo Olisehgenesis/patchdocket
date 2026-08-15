@@ -8,7 +8,7 @@ beforeEach(() => {
   });
 });
 
-describe("PatchProof review", () => {
+describe("PatchDocket review", () => {
   it("shows ranked source-backed obligations from demo data", async () => {
     render(<App />);
 

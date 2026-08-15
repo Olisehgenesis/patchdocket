@@ -1,4 +1,4 @@
-# PatchProof context packs
+# PatchDocket context packs
 
 `@patchproof/context-pack` turns a `PatchAnalysis` and a repository checkout into a deterministic, IDE-consumable context pack. A pack contains:
 
@@ -62,7 +62,7 @@ node packages/context-pack/dist/cli.js analysis.json /path/to/checkout \
 Installed workspace binaries use the same interface:
 
 ```sh
-patchproof-context-pack <analysis.json|-> <repository> [options]
+patchdocket-context-pack <analysis.json|-> <repository> [options]
 ```
 
 Options:

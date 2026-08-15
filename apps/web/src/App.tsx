@@ -238,10 +238,10 @@ export function App() {
   if (error) {
     return (
       <main className="center-state">
-        <span className="brand-mark">P/P</span>
+        <span className="brand-mark">P/D</span>
         <h1>Analysis could not start.</h1>
         <p>{error}</p>
-        <p>Check <code>VITE_PATCHPROOF_API_URL</code>, or set <code>VITE_PATCHPROOF_API_MODE=demo</code>.</p>
+        <p>Check <code>VITE_PATCHDOCKET_API_URL</code>, or set <code>VITE_PATCHDOCKET_API_MODE=demo</code>.</p>
       </main>
     );
   }
@@ -249,7 +249,7 @@ export function App() {
   if (!result) {
     return (
       <main className="center-state" aria-live="polite">
-        <span className="brand-mark brand-mark--loading">P/P</span>
+        <span className="brand-mark brand-mark--loading">P/D</span>
         <p>Tracing patch obligations…</p>
       </main>
     );
@@ -261,9 +261,9 @@ export function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="PatchProof home">
-          <span className="brand-mark">P/P</span>
-          <span>PatchProof</span>
+        <a className="brand" href="/" aria-label="PatchDocket home">
+          <span className="brand-mark">P/D</span>
+          <span>PatchDocket</span>
         </a>
         <div className="repository">
           <Icon name="branch" />

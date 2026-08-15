@@ -12,6 +12,7 @@
     }
   },
   "bin": {
+    "patchdocket-context-pack": "./dist/cli.js",
     "patchproof-context-pack": "./dist/cli.js"
   },
   "scripts": {
