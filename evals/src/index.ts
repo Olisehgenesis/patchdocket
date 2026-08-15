@@ -13,4 +13,20 @@ export {
 } from "./graph.js";
 export { retrieveLexically } from "./lexical.js";
 export { comparisonToMarkdown, toJson, toMarkdown } from "./report.js";
+export {
+  evaluateRealWorld,
+  loadRealWorldManifest,
+  scenarioFromManifest,
+  summarizeRealWorldMethod,
+} from "./real-world.js";
+export type {
+  NegativeControlResult,
+  PositiveScenarioResult,
+  RealWorldEvaluationOptions,
+  RealWorldManifest,
+  RealWorldMethodReport,
+  RealWorldReport,
+  RealWorldScenarioAnalysis,
+} from "./real-world.js";
+export { realWorldToMarkdown } from "./report.js";
 export type * from "./types.js";

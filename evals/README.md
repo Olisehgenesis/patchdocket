@@ -13,6 +13,7 @@ From `evals/`:
 npm run typecheck
 npm test
 npm run evaluate
+npm run evaluate:real-world
 ```
 
 The evaluator defaults to `../fixtures/checkout-webhook-service`, a 2,000-character
@@ -20,6 +21,20 @@ and 500-token context budget, three predicted tests, and writes
 `retrieval-comparison.json` plus `retrieval-comparison.md` to `evals/reports/`.
 Override these with `--fixture`, `--scenarios`, `--output`, `--budget`,
 `--token-budget`, and `--max-tests`.
+
+The real-world command requires the pinned Valibot objects acquired first:
+
+```sh
+node ../benchmarks/real-world/scripts/acquire.mjs
+npm run evaluate:real-world
+```
+
+It materializes each historical base revision independently, indexes and analyzes
+that exact tree, maps its historical patch, then applies the same 12,000-character,
+3,000-token, and three-test caps to every method. Its committed report separates
+four positive fixes from three documentation/CI controls. Empty negative sets do
+not receive synthetic recall values; the report uses any-context, any-test, and
+explicit-disconnected false-positive rates instead.
 
 ## Metrics contract
 

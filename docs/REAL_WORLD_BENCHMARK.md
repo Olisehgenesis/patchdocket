@@ -75,6 +75,19 @@ commit, compare returned affected files and owed tests with `groundTruth`, and
 count any returned `explicitNegatives` as disconnected hits. Report positive and
 negative scenarios separately; an empty expected set is not evidence of recall.
 
+The checked-in evaluator performs that protocol end to end:
+
+```bash
+npm run build:packages
+npm run evaluate:real-world -w @patchproof/evals
+```
+
+It materializes every base under `.runtime/checkouts/`, executes the production
+analyzer, and compares lexical, depth-1 direct-reference, graph, and graph
+without test-origin edges under equal budgets. Results are committed at
+`evals/reports/real-world-retrieval.{json,md}`. A hybrid result is intentionally
+absent because this revision has no production hybrid retriever.
+
 ## Why Valibot
 
 At the pinned `f30bd4a` default-branch commit (2026-08-11), Valibot contains an

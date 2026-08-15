@@ -1,11 +1,87 @@
+import type { RealWorldMethodReport, RealWorldReport } from "./real-world.js";
 import type { ComparisonReport, EvaluationReport, MethodReport } from "./types.js";
 
 function percent(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-export function toJson(report: EvaluationReport | ComparisonReport): string {
+export function toJson(
+  report: EvaluationReport | ComparisonReport | RealWorldReport,
+): string {
   return `${JSON.stringify(report, null, 2)}\n`;
+}
+
+function realWorldMethodRow(report: RealWorldMethodReport): string {
+  return `| ${report.method} | ${percent(report.positive.affectedFileRecallAtBudget)} | ` +
+    `${percent(report.positive.owedTestPrecision)} | ` +
+    `${percent(report.positive.owedTestRecall)} | ` +
+    `${percent(report.negative.anyContextRate)} | ` +
+    `${percent(report.negative.anyTestRate)} | ` +
+    `${percent(report.negative.anyRetrievalRate)} | ` +
+    `${percent(report.negative.explicitDisconnectedHitRate)} |`;
+}
+
+export function realWorldToMarkdown(report: RealWorldReport): string {
+  const graphTotals = report.scenarioAnalysis.reduce(
+    (totals, scenario) => ({
+      nodes: totals.nodes + scenario.graphNodeCount,
+      edges: totals.edges + scenario.graphEdgeCount,
+      files: totals.files + scenario.corpusFileCount,
+      characters: totals.characters + scenario.corpusCharacters,
+    }),
+    { nodes: 0, edges: 0, files: 0, characters: 0 },
+  );
+  const scenarioRows = report.scenarioAnalysis.map((scenario) =>
+    `| ${scenario.id} | ${scenario.kind} | \`${scenario.base.slice(0, 8)}\` | ` +
+    `${scenario.corpusFileCount} | ${scenario.graphNodeCount} | ` +
+    `${scenario.graphEdgeCount} | ${scenario.preparationMs.toFixed(3)} |`
+  );
+  return [
+    "# PatchProof real-world retrieval evaluation",
+    "",
+    `Benchmark: **${report.evaluator.benchmark}** from ` +
+      `[${report.evaluator.repository}](${report.evaluator.repository.replace(/\.git$/, "")}) ` +
+      `(${report.evaluator.license}, pin \`${report.evaluator.sourcePin}\`).`,
+    "",
+    `All methods use the same **${report.evaluator.contextCharacterBudget}-character**, ` +
+      `**${report.evaluator.contextTokenBudget}-token**, and ` +
+      `**${report.evaluator.maxTests}-test** limits. Graph depth is ` +
+      `**${report.evaluator.graphMaxDepth}** and direct reference is depth 1.`,
+    "",
+    "## Positive historical patches",
+    "",
+    "| Method | File recall | Test precision | Test recall |",
+    "| --- | ---: | ---: | ---: |",
+    ...report.methods.map((method) =>
+      `| ${method.method} | ${percent(method.positive.affectedFileRecallAtBudget)} | ` +
+      `${percent(method.positive.owedTestPrecision)} | ` +
+      `${percent(method.positive.owedTestRecall)} |`
+    ),
+    "",
+    "## Negative controls",
+    "",
+    "Recall is intentionally not defined for empty ground-truth sets. False-positive " +
+      "rates report whether a documentation/CI-only patch retrieved any TypeScript context or test.",
+    "",
+    "| Method | Positive file recall | Positive test precision | Positive test recall | Negative context FP | Negative test FP | Negative any FP | Explicit disconnected hits |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ...report.methods.map(realWorldMethodRow),
+    "",
+    "## Materialized base analyses",
+    "",
+    `Across scenario revisions the evaluator indexed **${graphTotals.files} files** / ` +
+      `**${graphTotals.characters} characters** and built **${graphTotals.nodes} nodes** / ` +
+      `**${graphTotals.edges} edges**. Counts include repeated files across independent base revisions.`,
+    "",
+    "| Scenario | Kind | Base | Corpus files | Graph nodes | Graph edges | Preparation ms |",
+    "| --- | --- | --- | ---: | ---: | ---: | ---: |",
+    ...scenarioRows,
+    "",
+    `Timing mode: **${report.evaluator.timingMode}**. ${report.evaluator.timingNote}`,
+    "",
+    "Hybrid retrieval is excluded because this revision has no production hybrid retriever.",
+    "",
+  ].join("\n");
 }
 
 function methodRow(report: MethodReport): string {
