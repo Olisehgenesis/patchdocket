@@ -1,0 +1,343 @@
+{
+  "schemaVersion": "1.0.0",
+  "benchmark": "patchproof-valibot-history-v1",
+  "selectedAt": "2026-08-15",
+  "upstream": {
+    "name": "Valibot",
+    "repository": "https://github.com/open-circle/valibot.git",
+    "homepage": "https://valibot.dev/",
+    "sourcePin": "f30bd4a0a870f9cf17509cbbe7e77f8cf2be2837",
+    "license": {
+      "spdx": "MIT",
+      "path": "LICENSE.md",
+      "sha256": "1ca6c9ca372cffe26c313464b9d9f0aef2417b27b2bad20396f4769005122d4d",
+      "url": "https://github.com/open-circle/valibot/blob/f30bd4a0a870f9cf17509cbbe7e77f8cf2be2837/LICENSE.md"
+    },
+    "maintenanceEvidence": {
+      "asOf": "2026-08-15",
+      "latestPinnedCommitDate": "2026-08-11T05:08:25+01:00",
+      "latestPinnedCommitUrl": "https://github.com/open-circle/valibot/commit/f30bd4a0a870f9cf17509cbbe7e77f8cf2be2837",
+      "rationale": "The pinned default-branch history contains maintained TypeScript library, test, package, website, and CI surfaces, including multiple merged fixes during May-August 2026."
+    }
+  },
+  "methodology": {
+    "scope": "TypeScript source-file impact and owed-test retrieval. Documentation and CI changes are negative controls for this scope, not claims that those changes have no operational impact.",
+    "observed": "changedFiles and changedTests are facts reproduced directly from git diff --name-status for the pinned base/head pair.",
+    "inferred": "groundTruth.affectedFiles and groundTruth.owedTests are curated expectations. Every entry states its basis and rationale; no dynamic coverage data is claimed.",
+    "negative": "explicitNegatives are files present at both revisions, absent from the patch, and intentionally unrelated to the changed behavior. Retrieval of one is a disconnected hit.",
+    "testRule": "A changed path is an observed test when its basename contains .test. before the TypeScript extension. Owed tests are selected from maintainer-authored regression tests changed in the historical patch.",
+    "emptyImpactRule": "For documentation-only and workflow-only controls, the expected TypeScript source and owed-test sets are empty."
+  },
+  "scenarios": [
+    {
+      "id": "stringify-json-preserves-input",
+      "kind": "positive",
+      "title": "Preserve input when JSON.stringify returns undefined",
+      "commit": {
+        "base": "17d23a47591457309842d1c218a06c293bd39c1f",
+        "head": "62394c54f28ad7aa03bbe3e68287b98b71d8c48e",
+        "authoredAt": "2026-07-27T17:30:10+01:00",
+        "subject": "fix(stringifyJson): preserve dataset.value when JSON.stringify returns undefined (#1476)",
+        "url": "https://github.com/open-circle/valibot/commit/62394c54f28ad7aa03bbe3e68287b98b71d8c48e"
+      },
+      "observed": {
+        "changedFiles": [
+          { "status": "M", "path": "library/CHANGELOG.md" },
+          { "status": "M", "path": "library/src/actions/stringifyJson/stringifyJson.test.ts" },
+          { "status": "M", "path": "library/src/actions/stringifyJson/stringifyJson.ts" }
+        ],
+        "changedTests": [
+          "library/src/actions/stringifyJson/stringifyJson.test.ts"
+        ]
+      },
+      "groundTruth": {
+        "affectedFiles": [
+          {
+            "path": "library/src/actions/stringifyJson/stringifyJson.ts",
+            "basis": "curated-inference-from-changed-implementation",
+            "rationale": "The patch moves dataset.value assignment behind the successful-stringification branch."
+          }
+        ],
+        "owedTests": [
+          {
+            "path": "library/src/actions/stringifyJson/stringifyJson.test.ts",
+            "basis": "observed-maintainer-regression-test",
+            "rationale": "The historical patch corrects the function-input assertion and adds a symbol-input regression."
+          }
+        ],
+        "explicitNegatives": [
+          {
+            "path": "library/src/actions/email/email.ts",
+            "rationale": "The email validator has no import or behavioral relationship to JSON serialization."
+          },
+          {
+            "path": "library/src/actions/email/email.test.ts",
+            "rationale": "The email validator suite does not exercise stringifyJson."
+          }
+        ]
+      }
+    },
+    {
+      "id": "prototype-colliding-keys",
+      "kind": "positive",
+      "title": "Handle Object.prototype-colliding keys in flatten and merge",
+      "commit": {
+        "base": "752c6369bbd05904bab22149bf79f716a274c99d",
+        "head": "1bd01c304657cd0809cc92694360b6cc60f700bf",
+        "authoredAt": "2026-06-28T17:08:32+02:00",
+        "subject": "fix: handle keys that collide with Object.prototype in flatten and merge (#1522)",
+        "url": "https://github.com/open-circle/valibot/commit/1bd01c304657cd0809cc92694360b6cc60f700bf"
+      },
+      "observed": {
+        "changedFiles": [
+          { "status": "M", "path": "library/CHANGELOG.md" },
+          { "status": "M", "path": "library/src/methods/flatten/flatten.test.ts" },
+          { "status": "M", "path": "library/src/methods/flatten/flatten.ts" },
+          { "status": "M", "path": "library/src/schemas/intersect/utils/_merge/_merge.test.ts" },
+          { "status": "M", "path": "library/src/schemas/intersect/utils/_merge/_merge.ts" }
+        ],
+        "changedTests": [
+          "library/src/methods/flatten/flatten.test.ts",
+          "library/src/schemas/intersect/utils/_merge/_merge.test.ts"
+        ]
+      },
+      "groundTruth": {
+        "affectedFiles": [
+          {
+            "path": "library/src/methods/flatten/flatten.ts",
+            "basis": "curated-inference-from-changed-implementation",
+            "rationale": "The patch replaces inherited-property truthiness with an own-property check."
+          },
+          {
+            "path": "library/src/schemas/intersect/utils/_merge/_merge.ts",
+            "basis": "curated-inference-from-changed-implementation",
+            "rationale": "The patch replaces the in operator with an own-property check while merging object entries."
+          }
+        ],
+        "owedTests": [
+          {
+            "path": "library/src/methods/flatten/flatten.test.ts",
+            "basis": "observed-maintainer-regression-test",
+            "rationale": "The historical patch adds inherited-name and message-accumulation cases."
+          },
+          {
+            "path": "library/src/schemas/intersect/utils/_merge/_merge.test.ts",
+            "basis": "observed-maintainer-regression-test",
+            "rationale": "The historical patch adds merge cases for toString, valueOf, and hasOwnProperty."
+          }
+        ],
+        "explicitNegatives": [
+          {
+            "path": "library/src/actions/email/email.ts",
+            "rationale": "Email-format validation is disconnected from error flattening and intersection merging."
+          },
+          {
+            "path": "library/src/actions/email/email.test.ts",
+            "rationale": "The email suite does not exercise either changed helper."
+          }
+        ]
+      }
+    },
+    {
+      "id": "stable-word-segmenter-cache-key",
+      "kind": "positive",
+      "title": "Cache word segmenters for non-primitive locales",
+      "commit": {
+        "base": "1f9b18338ad5530f1f6c63c2cf241962bd82d6f8",
+        "head": "a3beff96ad65e5409cb9202c9d2b30f670b3cde3",
+        "authoredAt": "2026-06-28T14:29:56+07:00",
+        "subject": "fix: cache word-count segmenter for non-primitive locales (#1521)",
+        "url": "https://github.com/open-circle/valibot/commit/a3beff96ad65e5409cb9202c9d2b30f670b3cde3"
+      },
+      "observed": {
+        "changedFiles": [
+          { "status": "M", "path": "library/CHANGELOG.md" },
+          { "status": "M", "path": "library/src/utils/_getWordCount/_getWordCount.test.ts" },
+          { "status": "M", "path": "library/src/utils/_getWordCount/_getWordCount.ts" }
+        ],
+        "changedTests": [
+          "library/src/utils/_getWordCount/_getWordCount.test.ts"
+        ]
+      },
+      "groundTruth": {
+        "affectedFiles": [
+          {
+            "path": "library/src/utils/_getWordCount/_getWordCount.ts",
+            "basis": "curated-inference-from-changed-implementation",
+            "rationale": "The cache key changes from reference identity to a stable locale string."
+          }
+        ],
+        "owedTests": [
+          {
+            "path": "library/src/utils/_getWordCount/_getWordCount.test.ts",
+            "basis": "observed-maintainer-regression-test",
+            "rationale": "The historical test spies on Intl.Segmenter and covers arrays plus Intl.Locale objects."
+          }
+        ],
+        "explicitNegatives": [
+          {
+            "path": "library/src/actions/email/email.ts",
+            "rationale": "Email regex validation does not use the word-count helper."
+          },
+          {
+            "path": "library/src/actions/email/email.test.ts",
+            "rationale": "The email suite does not observe Intl.Segmenter caching."
+          }
+        ]
+      }
+    },
+    {
+      "id": "json-pointer-definition-refs",
+      "kind": "positive",
+      "title": "Escape JSON Pointer characters in definition references",
+      "commit": {
+        "base": "15456191987609ead4944106b97a698a863ae4f4",
+        "head": "27ecfefc2f8f1cfb625954c87a39d8a673772bdc",
+        "authoredAt": "2026-06-08T23:33:15+07:00",
+        "subject": "fix: `toJsonSchema` definition key with `/` or `~` not encoded in `$ref` (#1482)",
+        "url": "https://github.com/open-circle/valibot/commit/27ecfefc2f8f1cfb625954c87a39d8a673772bdc"
+      },
+      "observed": {
+        "changedFiles": [
+          { "status": "M", "path": "packages/to-json-schema/CHANGELOG.md" },
+          { "status": "M", "path": "packages/to-json-schema/src/converters/convertSchema/convertSchema.test.ts" },
+          { "status": "M", "path": "packages/to-json-schema/src/converters/convertSchema/convertSchema.ts" },
+          { "status": "M", "path": "packages/to-json-schema/src/functions/toJsonSchema/toJsonSchema.test.ts" }
+        ],
+        "changedTests": [
+          "packages/to-json-schema/src/converters/convertSchema/convertSchema.test.ts",
+          "packages/to-json-schema/src/functions/toJsonSchema/toJsonSchema.test.ts"
+        ]
+      },
+      "groundTruth": {
+        "affectedFiles": [
+          {
+            "path": "packages/to-json-schema/src/converters/convertSchema/convertSchema.ts",
+            "basis": "curated-inference-from-changed-implementation",
+            "rationale": "The patch introduces JSON Pointer escaping and uses it at both definition-reference sites."
+          }
+        ],
+        "owedTests": [
+          {
+            "path": "packages/to-json-schema/src/converters/convertSchema/convertSchema.test.ts",
+            "basis": "observed-maintainer-regression-test",
+            "rationale": "The converter-level regression asserts escaping of slash and tilde."
+          },
+          {
+            "path": "packages/to-json-schema/src/functions/toJsonSchema/toJsonSchema.test.ts",
+            "basis": "observed-maintainer-regression-test",
+            "rationale": "The public API regression verifies the escaped reference and unescaped definition key together."
+          }
+        ],
+        "explicitNegatives": [
+          {
+            "path": "packages/to-json-schema/src/converters/convertAction/convertAction.ts",
+            "rationale": "Action conversion does not construct definition references."
+          },
+          {
+            "path": "packages/to-json-schema/src/converters/convertAction/convertAction.test.ts",
+            "rationale": "The action-converter suite does not cover schema definition reference encoding."
+          }
+        ]
+      }
+    },
+    {
+      "id": "coding-agents-blog-post",
+      "kind": "negative",
+      "title": "Add a website blog post",
+      "commit": {
+        "base": "0058a0267641c67996c833c71dbc99303db9d822",
+        "head": "f30bd4a0a870f9cf17509cbbe7e77f8cf2be2837",
+        "authoredAt": "2026-08-11T05:08:25+01:00",
+        "subject": "Add blog post on making Valibot easier for coding agents (#1579)",
+        "url": "https://github.com/open-circle/valibot/commit/f30bd4a0a870f9cf17509cbbe7e77f8cf2be2837"
+      },
+      "observed": {
+        "changedFiles": [
+          { "status": "A", "path": "website/src/routes/blog/(posts)/making-valibot-easier-for-coding-agents/index.mdx" }
+        ],
+        "changedTests": []
+      },
+      "groundTruth": {
+        "affectedFiles": [],
+        "owedTests": [],
+        "explicitNegatives": [
+          {
+            "path": "library/src/actions/stringifyJson/stringifyJson.ts",
+            "rationale": "A standalone MDX blog post does not change the library implementation."
+          },
+          {
+            "path": "library/src/actions/stringifyJson/stringifyJson.test.ts",
+            "rationale": "No library behavior changed, so this unit suite is not owed."
+          }
+        ]
+      }
+    },
+    {
+      "id": "comparison-guide-metadata",
+      "kind": "negative",
+      "title": "Improve comparison guide title and description",
+      "commit": {
+        "base": "4c970739ddca02598bbb706d9fd6daf4ed0679fb",
+        "head": "0058a0267641c67996c833c71dbc99303db9d822",
+        "authoredAt": "2026-08-10T13:50:12-04:00",
+        "subject": "docs: improve title and description of comparison guide (#1584)",
+        "url": "https://github.com/open-circle/valibot/commit/0058a0267641c67996c833c71dbc99303db9d822"
+      },
+      "observed": {
+        "changedFiles": [
+          { "status": "M", "path": "website/src/routes/guides/(get-started)/comparison/index.mdx" }
+        ],
+        "changedTests": []
+      },
+      "groundTruth": {
+        "affectedFiles": [],
+        "owedTests": [],
+        "explicitNegatives": [
+          {
+            "path": "library/src/actions/stringifyJson/stringifyJson.ts",
+            "rationale": "Guide metadata has no TypeScript source dependency on stringifyJson."
+          },
+          {
+            "path": "library/src/actions/stringifyJson/stringifyJson.test.ts",
+            "rationale": "The guide-only patch creates no unit-test obligation."
+          }
+        ]
+      }
+    },
+    {
+      "id": "workflow-token-permissions",
+      "kind": "negative",
+      "title": "Restrict top-level workflow token permissions",
+      "commit": {
+        "base": "bb37968d23b034203c1e3bbe5ca652951652fc35",
+        "head": "00b0bad614d4359d4867bef856b719aa9e93c884",
+        "authoredAt": "2026-07-22T22:35:20+02:00",
+        "subject": "chore(ci): restrict top-level workflow token permissions (#1544)",
+        "url": "https://github.com/open-circle/valibot/commit/00b0bad614d4359d4867bef856b719aa9e93c884"
+      },
+      "observed": {
+        "changedFiles": [
+          { "status": "M", "path": ".github/workflows/ci.yml" },
+          { "status": "M", "path": ".github/workflows/publish.yml" },
+          { "status": "M", "path": ".github/workflows/security.yml" }
+        ],
+        "changedTests": []
+      },
+      "groundTruth": {
+        "affectedFiles": [],
+        "owedTests": [],
+        "explicitNegatives": [
+          {
+            "path": "library/src/actions/stringifyJson/stringifyJson.ts",
+            "rationale": "Workflow token permissions do not alter TypeScript library behavior."
+          },
+          {
+            "path": "library/src/actions/stringifyJson/stringifyJson.test.ts",
+            "rationale": "This source-impact benchmark does not infer a unit test from a permissions-only workflow patch."
+          }
+        ]
+      }
+    }
+  ]
+}
