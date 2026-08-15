@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, test } from "node:test";
+import type { EdgeKind } from "@patchproof/shared";
 import { analyzeRepository, mapUnifiedDiffToSymbols } from "../index.js";
 
 const fixtures: string[] = [];
@@ -11,6 +12,7 @@ async function fixture(files: Record<string, string>): Promise<string> {
   const root = await mkdtemp(path.join(tmpdir(), "patchproof-analyzer-"));
   fixtures.push(root);
   for (const [name, content] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(root, name)), { recursive: true });
     await writeFile(path.join(root, name), content);
   }
   return root;
@@ -59,10 +61,92 @@ test("extracts deterministic repository facts", async () => {
   assert.ok(first.edges.some((edge) => edge.kind === "READS_CONFIG"));
   assert.ok(first.edges.some((edge) => edge.kind === "DISPATCHES_TO"));
   assert.ok(first.edges.some((edge) => edge.kind === "IMPLEMENTS"));
+  assert.ok(first.edges.some((edge) => edge.kind === "REGISTERS"));
+  assert.ok(first.edges.some((edge) => edge.kind === "COVERS"));
   assert.equal(
     symbols.find((node) => node.label === "alternate")?.metadata?.exported,
     true,
   );
+});
+
+test("connects differently named type, startup, route, config, and test facts", async () => {
+  const root = await fixture({
+    "domain/contracts.ts": [
+      "export interface CredentialVault { rotate(context: RequestContext): Promise<void> }",
+      "export interface RequestContext { traceId: string }",
+      "export type VaultFactory = (context: RequestContext) => CredentialVault;",
+    ].join("\n"),
+    "runtime/rotation.ts": [
+      "import type { CredentialVault, RequestContext } from '../domain/contracts.js';",
+      "export interface RotatingVault extends CredentialVault {",
+      "  inspect(context: RequestContext): boolean;",
+      "}",
+      "export class VaultAdapter implements RotatingVault {",
+      "  rotate(_context: RequestContext) { return Promise.resolve(); }",
+      "  inspect(_context: RequestContext) { return true; }",
+      "}",
+      "export function awakenConstellation(vault: CredentialVault) {",
+      "  const traceId = import.meta.env.VITE_CORE_URL;",
+      "  return vault.rotate({ traceId });",
+      "}",
+    ].join("\n"),
+    "server.ts": [
+      "import { awakenConstellation } from './runtime/rotation.js';",
+      "declare const vault: import('./domain/contracts.js').CredentialVault;",
+      "declare const app: { post(path: string, fn: () => unknown): void };",
+      "function recalibrateOrbit() { return awakenConstellation(vault); }",
+      "app.post('/maintenance/rotation', recalibrateOrbit);",
+      "void awakenConstellation(vault);",
+    ].join("\n"),
+    "test/rotation.spec.ts": [
+      "import { awakenConstellation } from '../runtime/rotation.js';",
+      "declare const vault: import('../domain/contracts.js').CredentialVault;",
+      "test('restores a drifting satellite', () => awakenConstellation(vault));",
+    ].join("\n"),
+  });
+
+  const graph = await analyzeRepository({ repositoryPath: root });
+  const node = (label: string) => {
+    const match = graph.nodes.find((candidate) => candidate.label === label);
+    assert.ok(match, `missing graph node ${label}`);
+    return match;
+  };
+  const hasEdge = (kind: EdgeKind, from: string, to: string) =>
+    graph.edges.some((edge) => edge.kind === kind && edge.from === from && edge.to === to);
+
+  assert.ok(
+    hasEdge("REFERENCES_TYPE", node("awakenConstellation").id, node("CredentialVault").id),
+  );
+  assert.ok(
+    hasEdge("REFERENCES_TYPE", node("CredentialVault").id, node("RequestContext").id),
+  );
+  assert.ok(hasEdge("REFERENCES_TYPE", node("VaultFactory").id, node("RequestContext").id));
+  assert.ok(hasEdge("REFERENCES_TYPE", node("VaultFactory").id, node("CredentialVault").id));
+  assert.ok(hasEdge("REFERENCES_TYPE", node("server.ts").id, node("CredentialVault").id));
+  assert.ok(hasEdge("EXTENDS", node("RotatingVault").id, node("CredentialVault").id));
+  assert.ok(hasEdge("IMPLEMENTS", node("VaultAdapter").id, node("RotatingVault").id));
+  assert.ok(hasEdge("STARTS_WITH", node("server.ts").id, node("awakenConstellation").id));
+  assert.ok(
+    hasEdge("REGISTERS", node("server.ts").id, node("POST /maintenance/rotation").id),
+  );
+  assert.ok(
+    hasEdge(
+      "DISPATCHES_TO",
+      node("POST /maintenance/rotation").id,
+      node("recalibrateOrbit").id,
+    ),
+  );
+  assert.ok(hasEdge("CALLS", node("recalibrateOrbit").id, node("awakenConstellation").id));
+  assert.ok(
+    hasEdge(
+      "COVERS",
+      node("restores a drifting satellite").id,
+      node("awakenConstellation").id,
+    ),
+  );
+  const config = node("VITE_CORE_URL");
+  assert.equal(config.metadata?.source, "import.meta.env");
+  assert.ok(hasEdge("READS_CONFIG", node("awakenConstellation").id, config.id));
 });
 
 test("maps added and deleted diff lines to symbols", async () => {

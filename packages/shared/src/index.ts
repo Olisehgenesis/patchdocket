@@ -13,7 +13,11 @@ export type EdgeKind =
   | "CALLS"
   | "IMPORTS"
   | "IMPLEMENTS"
+  | "EXTENDS"
+  | "REFERENCES_TYPE"
   | "READS_CONFIG"
+  | "STARTS_WITH"
+  | "REGISTERS"
   | "DISPATCHES_TO"
   | "COVERS"
   | "MODIFIES";
@@ -120,4 +124,3 @@ export interface HealthResponse {
   hydraDb: "connected" | "unavailable";
   version: string;
 }
-

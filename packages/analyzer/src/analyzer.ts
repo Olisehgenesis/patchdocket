@@ -67,7 +67,9 @@ function declarationName(node: ts.Node): string | undefined {
   if (
     ts.isFunctionDeclaration(node) ||
     ts.isClassDeclaration(node) ||
-    ts.isInterfaceDeclaration(node)
+    ts.isInterfaceDeclaration(node) ||
+    ts.isTypeAliasDeclaration(node) ||
+    ts.isEnumDeclaration(node)
   ) {
     return node.name?.getText() ?? (isExported(node) ? "default" : undefined);
   }
@@ -89,6 +91,8 @@ function declarationSymbol(node: ts.Node, checker: ts.TypeChecker): ts.Symbol | 
     ts.isFunctionDeclaration(node) ||
     ts.isClassDeclaration(node) ||
     ts.isInterfaceDeclaration(node) ||
+    ts.isTypeAliasDeclaration(node) ||
+    ts.isEnumDeclaration(node) ||
     ts.isMethodDeclaration(node)
   ) {
     return node.name ? checker.getSymbolAtLocation(node.name) : undefined;
@@ -116,6 +120,8 @@ function isDeclarationExported(node: ts.Node): boolean {
 function declarationKind(node: ts.Node): string | undefined {
   if (ts.isClassDeclaration(node)) return "class";
   if (ts.isInterfaceDeclaration(node)) return "interface";
+  if (ts.isTypeAliasDeclaration(node)) return "type";
+  if (ts.isEnumDeclaration(node)) return "enum";
   if (ts.isMethodDeclaration(node)) return "method";
   if (
     ts.isFunctionDeclaration(node) ||
@@ -165,6 +171,81 @@ function routeDetails(
   if (!ROUTE_METHODS.has(method)) return undefined;
   const route = stringArgument(node, 0);
   return route === undefined ? undefined : { method, route };
+}
+
+function configReadDetails(
+  node: ts.Node,
+): { key: string; source: string } | undefined {
+  if (ts.isPropertyAccessExpression(node)) {
+    const container = node.expression;
+    if (
+      ts.isPropertyAccessExpression(container) &&
+      ts.isIdentifier(container.expression) &&
+      container.expression.text === "process" &&
+      container.name.text === "env"
+    ) {
+      return { key: node.name.text, source: "process.env" };
+    }
+    if (
+      ts.isPropertyAccessExpression(container) &&
+      ts.isMetaProperty(container.expression) &&
+      container.expression.keywordToken === ts.SyntaxKind.ImportKeyword &&
+      container.name.text === "env"
+    ) {
+      return { key: node.name.text, source: "import.meta.env" };
+    }
+  }
+
+  if (
+    ts.isElementAccessExpression(node) &&
+    node.argumentExpression &&
+    (ts.isStringLiteral(node.argumentExpression) ||
+      ts.isNoSubstitutionTemplateLiteral(node.argumentExpression))
+  ) {
+    const container = node.expression;
+    if (
+      ts.isPropertyAccessExpression(container) &&
+      ts.isIdentifier(container.expression) &&
+      container.expression.text === "process" &&
+      container.name.text === "env"
+    ) {
+      return { key: node.argumentExpression.text, source: "process.env" };
+    }
+    if (
+      ts.isPropertyAccessExpression(container) &&
+      ts.isMetaProperty(container.expression) &&
+      container.expression.keywordToken === ts.SyntaxKind.ImportKeyword &&
+      container.name.text === "env"
+    ) {
+      return { key: node.argumentExpression.text, source: "import.meta.env" };
+    }
+  }
+
+  if (
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression) &&
+    node.expression.name.text === "get" &&
+    ts.isPropertyAccessExpression(node.expression.expression) &&
+    ts.isIdentifier(node.expression.expression.expression) &&
+    node.expression.expression.expression.text === "Deno" &&
+    node.expression.expression.name.text === "env"
+  ) {
+    const key = stringArgument(node, 0);
+    return key === undefined ? undefined : { key, source: "Deno.env" };
+  }
+
+  return undefined;
+}
+
+function isTopLevelExecution(node: ts.Node): boolean {
+  let current: ts.Node | undefined = node.parent;
+  while (current && !ts.isSourceFile(current)) {
+    if (ts.isFunctionLike(current) || ts.isClassStaticBlockDeclaration(current)) {
+      return false;
+    }
+    current = current.parent;
+  }
+  return current !== undefined;
 }
 
 async function collectSourceFiles(
@@ -380,22 +461,51 @@ export async function analyzeRepository(
     if (!fileNode) continue;
 
     const visitFacts = (node: ts.Node): void => {
-      if (ts.isClassDeclaration(node)) {
+      if (ts.isClassDeclaration(node) || ts.isInterfaceDeclaration(node)) {
         const implementation = declarationByNode.get(node);
         for (const clause of node.heritageClauses ?? []) {
-          if (clause.token !== ts.SyntaxKind.ImplementsKeyword) continue;
-          for (const implementedType of clause.types) {
-            const contract = resolvedRecord(implementedType.expression);
+          const edgeKind =
+            clause.token === ts.SyntaxKind.ImplementsKeyword ? "IMPLEMENTS" : "EXTENDS";
+          for (const inheritedType of clause.types) {
+            const contract = resolvedRecord(inheritedType.expression);
             if (implementation && contract) {
               addEdge(
-                "IMPLEMENTS",
+                edgeKind,
                 implementation.graphNode.id,
                 contract.graphNode.id,
                 1,
-                locationOf(sourceFile, implementedType, relativePath),
+                locationOf(sourceFile, inheritedType, relativePath),
               );
             }
           }
+        }
+      }
+
+      if (ts.isTypeReferenceNode(node)) {
+        const owner = ownerOf(node, fileNode);
+        const referenced = resolvedRecord(node.typeName);
+        if (referenced && owner.id !== referenced.graphNode.id) {
+          addEdge(
+            "REFERENCES_TYPE",
+            owner.id,
+            referenced.graphNode.id,
+            1,
+            locationOf(sourceFile, node, relativePath),
+          );
+        }
+      }
+
+      if (ts.isImportTypeNode(node) && node.qualifier) {
+        const owner = ownerOf(node, fileNode);
+        const referenced = resolvedRecord(node.qualifier);
+        if (referenced && owner.id !== referenced.graphNode.id) {
+          addEdge(
+            "REFERENCES_TYPE",
+            owner.id,
+            referenced.graphNode.id,
+            1,
+            locationOf(sourceFile, node, relativePath),
+          );
         }
       }
 
@@ -425,46 +535,13 @@ export async function analyzeRepository(
         addEdge("IMPORTS", fileNode.id, target.id, 1, locationOf(sourceFile, node, relativePath));
       }
 
-      if (
-        ts.isPropertyAccessExpression(node) &&
-        ts.isPropertyAccessExpression(node.expression) &&
-        ts.isIdentifier(node.expression.expression) &&
-        node.expression.expression.text === "process" &&
-        node.expression.name.text === "env"
-      ) {
-        const key = node.name.text;
+      const configRead = configReadDetails(node);
+      if (configRead) {
         const configNode: GraphNode = {
-          id: stableId("config", repositoryId, key),
+          id: stableId("config", repositoryId, configRead.key),
           kind: "config",
-          label: key,
-          metadata: { source: "process.env" },
-        };
-        addNode(configNode);
-        addEdge(
-          "READS_CONFIG",
-          ownerOf(node, fileNode).id,
-          configNode.id,
-          1,
-          locationOf(sourceFile, node, relativePath),
-        );
-      }
-
-      if (
-        ts.isElementAccessExpression(node) &&
-        ts.isPropertyAccessExpression(node.expression) &&
-        ts.isIdentifier(node.expression.expression) &&
-        node.expression.expression.text === "process" &&
-        node.expression.name.text === "env" &&
-        node.argumentExpression &&
-        (ts.isStringLiteral(node.argumentExpression) ||
-          ts.isNoSubstitutionTemplateLiteral(node.argumentExpression))
-      ) {
-        const key = node.argumentExpression.text;
-        const configNode: GraphNode = {
-          id: stableId("config", repositoryId, key),
-          kind: "config",
-          label: key,
-          metadata: { source: "process.env" },
+          label: configRead.key,
+          metadata: { source: configRead.source },
         };
         addNode(configNode);
         addEdge(
@@ -499,6 +576,7 @@ export async function analyzeRepository(
           };
           addNode(entrypoint);
           addEdge("CONTAINS", fileNode.id, entrypoint.id, 1, evidence);
+          addEdge("REGISTERS", ownerOf(node, fileNode).id, entrypoint.id, 1, evidence);
           for (const handler of node.arguments.slice(1)) {
             const record = resolvedRecord(handler);
             if (record) {
@@ -513,13 +591,24 @@ export async function analyzeRepository(
         if (!route) {
           const target = resolvedRecord(node.expression);
           if (target) {
+            const owner = ownerOf(node, fileNode);
             addEdge(
               "CALLS",
-              ownerOf(node, fileNode).id,
+              owner.id,
               target.graphNode.id,
               1,
               evidence,
             );
+            if (owner.kind === "test") {
+              addEdge("COVERS", owner.id, target.graphNode.id, 1, evidence);
+            }
+            if (
+              owner.id === fileNode.id &&
+              !TEST_FILE.test(relativePath) &&
+              isTopLevelExecution(node)
+            ) {
+              addEdge("STARTS_WITH", fileNode.id, target.graphNode.id, 1, evidence);
+            }
           }
         }
       }
