@@ -79,8 +79,6 @@ export function realWorldToMarkdown(report: RealWorldReport): string {
     "",
     `Timing mode: **${report.evaluator.timingMode}**. ${report.evaluator.timingNote}`,
     "",
-    "Hybrid retrieval is excluded because this revision has no production hybrid retriever.",
-    "",
   ].join("\n");
 }
 
@@ -112,8 +110,8 @@ export function comparisonToMarkdown(report: ComparisonReport): string {
     ...report.methods.map(methodRow),
     "",
     "The hybrid applies reciprocal-rank fusion (k=60) to complete graph and lexical context rankings, then " +
-      "selects under the shared budget. It retains graph evidence and test obligations; only when the analyzer " +
-      "reports unsupported changes and graph returns no test does it admit one lexical test.",
+      "selects under the shared budget. It retains graph evidence and test obligations, suppresses lexical " +
+      "fallback for non-TypeScript patches, and admits at most one lexical test only for unsupported TypeScript changes.",
     "",
     "The ablation removes all edges originating at test nodes, isolating test-coverage evidence. " +
       "Metrics are reported without asserting that graph retrieval wins every measure.",

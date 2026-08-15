@@ -16,14 +16,10 @@
       "lexical-bm25",
       "direct-reference",
       "graph",
+      "hybrid",
       "graph-no-test-edges"
     ],
-    "excludedMethods": [
-      {
-        "method": "hybrid",
-        "reason": "No production hybrid retriever exists in this revision."
-      }
-    ]
+    "excludedMethods": []
   },
   "scenarioAnalysis": [
     {
@@ -34,8 +30,8 @@
       "checkout": ".runtime/checkouts/coding-agents-blog-post/base",
       "corpusFileCount": 2461,
       "corpusCharacters": 6329179,
-      "graphNodeCount": 7744,
-      "graphEdgeCount": 18718,
+      "graphNodeCount": 8778,
+      "graphEdgeCount": 34679,
       "preparationMs": 0
     },
     {
@@ -46,8 +42,8 @@
       "checkout": ".runtime/checkouts/comparison-guide-metadata/base",
       "corpusFileCount": 2461,
       "corpusCharacters": 6329179,
-      "graphNodeCount": 7744,
-      "graphEdgeCount": 18718,
+      "graphNodeCount": 8778,
+      "graphEdgeCount": 34679,
       "preparationMs": 0
     },
     {
@@ -58,8 +54,8 @@
       "checkout": ".runtime/checkouts/json-pointer-definition-refs/base",
       "corpusFileCount": 2412,
       "corpusCharacters": 6193404,
-      "graphNodeCount": 7560,
-      "graphEdgeCount": 18329,
+      "graphNodeCount": 8578,
+      "graphEdgeCount": 34044,
       "preparationMs": 0
     },
     {
@@ -70,8 +66,8 @@
       "checkout": ".runtime/checkouts/prototype-colliding-keys/base",
       "corpusFileCount": 2413,
       "corpusCharacters": 6200986,
-      "graphNodeCount": 7565,
-      "graphEdgeCount": 18340,
+      "graphNodeCount": 8583,
+      "graphEdgeCount": 34059,
       "preparationMs": 0
     },
     {
@@ -82,8 +78,8 @@
       "checkout": ".runtime/checkouts/stable-word-segmenter-cache-key/base",
       "corpusFileCount": 2413,
       "corpusCharacters": 6199505,
-      "graphNodeCount": 7564,
-      "graphEdgeCount": 18338,
+      "graphNodeCount": 8582,
+      "graphEdgeCount": 34056,
       "preparationMs": 0
     },
     {
@@ -94,8 +90,8 @@
       "checkout": ".runtime/checkouts/stringify-json-preserves-input/base",
       "corpusFileCount": 2430,
       "corpusCharacters": 6273410,
-      "graphNodeCount": 7642,
-      "graphEdgeCount": 18497,
+      "graphNodeCount": 8664,
+      "graphEdgeCount": 34285,
       "preparationMs": 0
     },
     {
@@ -106,8 +102,8 @@
       "checkout": ".runtime/checkouts/workflow-token-permissions/base",
       "corpusFileCount": 2417,
       "corpusCharacters": 6226336,
-      "graphNodeCount": 7589,
-      "graphEdgeCount": 18393,
+      "graphNodeCount": 8608,
+      "graphEdgeCount": 34126,
       "preparationMs": 0
     }
   ],
@@ -679,6 +675,213 @@
           ],
           "characters": 6293,
           "tokens": 697,
+          "latencyMs": 0,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 18,
+            "validPaths": 18,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 4
+        }
+      ],
+      "negativeControls": [
+        {
+          "id": "coding-agents-blog-post",
+          "title": "Add a website blog post",
+          "anyContextRetrieved": false,
+          "anyTestRetrieved": false,
+          "anyRetrieval": false,
+          "explicitDisconnectedHitRate": 0,
+          "retrievedContextFiles": [],
+          "retrievedTests": [],
+          "characters": 0,
+          "tokens": 0,
+          "latencyMs": 0,
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 1
+        },
+        {
+          "id": "comparison-guide-metadata",
+          "title": "Improve comparison guide title and description",
+          "anyContextRetrieved": false,
+          "anyTestRetrieved": false,
+          "anyRetrieval": false,
+          "explicitDisconnectedHitRate": 0,
+          "retrievedContextFiles": [],
+          "retrievedTests": [],
+          "characters": 0,
+          "tokens": 0,
+          "latencyMs": 0,
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 8
+        },
+        {
+          "id": "workflow-token-permissions",
+          "title": "Restrict top-level workflow token permissions",
+          "anyContextRetrieved": false,
+          "anyTestRetrieved": false,
+          "anyRetrieval": false,
+          "explicitDisconnectedHitRate": 0,
+          "retrievedContextFiles": [],
+          "retrievedTests": [],
+          "characters": 0,
+          "tokens": 0,
+          "latencyMs": 0,
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 9
+        }
+      ]
+    },
+    {
+      "method": "hybrid",
+      "positive": {
+        "scenarioCount": 4,
+        "affectedFileRecallAtBudget": 0.75,
+        "owedTestPrecision": 0.666667,
+        "owedTestRecall": 0.75,
+        "disconnectedHitRate": 0,
+        "characters": 47938,
+        "tokens": 5441,
+        "latencyMs": 0
+      },
+      "negative": {
+        "scenarioCount": 3,
+        "anyContextRate": 0,
+        "anyTestRate": 0,
+        "anyRetrievalRate": 0,
+        "explicitDisconnectedHitRate": 0,
+        "retrievedContextFileCount": 0,
+        "retrievedTestCount": 0,
+        "characters": 0,
+        "tokens": 0,
+        "latencyMs": 0
+      },
+      "positiveScenarios": [
+        {
+          "id": "json-pointer-definition-refs",
+          "title": "Escape JSON Pointer characters in definition references",
+          "affectedFileRecallAtBudget": 0,
+          "owedTestPrecision": 0.666667,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "packages/to-json-schema/src/functions/toJsonSchema/toJsonSchema.ts",
+            "packages/to-json-schema/src/functions/toJsonSchemaDefs/toJsonSchemaDefs.ts",
+            "packages/to-json-schema/src/functions/toStandardJsonSchema/toStandardJsonSchema.ts",
+            "packages/to-json-schema/src/types/config.ts",
+            "library/src/methods/getFallback/getFallback.test-d.ts",
+            "packages/to-json-schema/src/functions/toJsonSchemaDefs/index.ts",
+            "packages/to-json-schema/src/converters/convertSchema/index.ts"
+          ],
+          "retrievedTests": [
+            "packages/to-json-schema/src/converters/convertSchema/convertSchema.test.ts",
+            "packages/to-json-schema/src/functions/toJsonSchema/toJsonSchema.test.ts",
+            "packages/to-json-schema/src/functions/toJsonSchemaDefs/toJsonSchemaDefs.test.ts"
+          ],
+          "characters": 11981,
+          "tokens": 1396,
+          "latencyMs": 0,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 114,
+            "validPaths": 114,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 4
+        },
+        {
+          "id": "prototype-colliding-keys",
+          "title": "Handle Object.prototype-colliding keys in flatten and merge",
+          "affectedFileRecallAtBudget": 1,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "library/src/methods/flatten/flatten.ts",
+            "library/src/schemas/intersect/utils/_merge/_merge.ts",
+            "library/src/methods/flatten/flatten.test-d.ts",
+            "library/src/schemas/intersect/intersectAsync.test-d.ts",
+            "library/src/utils/_getWordCount/_getWordCount.ts",
+            "packages/to-json-schema/src/utils/addError.ts",
+            "library/src/schemas/intersect/utils/_merge/index.ts"
+          ],
+          "retrievedTests": [
+            "library/src/methods/flatten/flatten.test.ts",
+            "library/src/schemas/intersect/utils/_merge/_merge.test.ts"
+          ],
+          "characters": 11994,
+          "tokens": 1380,
+          "latencyMs": 0,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 35,
+            "validPaths": 35,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 3
+        },
+        {
+          "id": "stable-word-segmenter-cache-key",
+          "title": "Cache word segmenters for non-primitive locales",
+          "affectedFileRecallAtBudget": 1,
+          "owedTestPrecision": 0,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "library/src/utils/_getWordCount/_getWordCount.ts",
+            "library/src/actions/maxWords/maxWords.ts",
+            "library/src/actions/minWords/minWords.ts",
+            "library/src/actions/notWords/notWords.ts",
+            "library/src/actions/maxWords/maxWords.test-d.ts",
+            "library/src/utils/_getWordCount/index.ts",
+            "library/src/utils/_getByteCount/index.ts"
+          ],
+          "retrievedTests": [
+            "library/src/actions/maxWords/maxWords.test.ts",
+            "library/src/actions/minWords/minWords.test.ts",
+            "library/src/actions/notWords/notWords.test.ts"
+          ],
+          "characters": 11982,
+          "tokens": 1329,
+          "latencyMs": 0,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 24,
+            "validPaths": 24,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 7
+        },
+        {
+          "id": "stringify-json-preserves-input",
+          "title": "Preserve input when JSON.stringify returns undefined",
+          "affectedFileRecallAtBudget": 1,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "library/src/actions/stringifyJson/stringifyJson.ts",
+            "library/src/actions/stringifyJson/stringifyJson.test-d.ts",
+            "library/src/schemas/strictTuple/strictTupleAsync.ts",
+            "packages/to-json-schema/src/utils/isJsonEnumValues.ts"
+          ],
+          "retrievedTests": [
+            "library/src/actions/stringifyJson/stringifyJson.test.ts"
+          ],
+          "characters": 11981,
+          "tokens": 1336,
           "latencyMs": 0,
           "pathValidity": {
             "status": "available",

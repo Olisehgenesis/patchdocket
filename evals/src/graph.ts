@@ -71,6 +71,10 @@ function changedFilePaths(diff: string): string[] {
     .sort();
 }
 
+function changesAnalyzableSource(diff: string): boolean {
+  return changedFilePaths(diff).some((filePath) => /\.tsx?$/.test(filePath));
+}
+
 function obligationPath(node: GraphNode): string | undefined {
   return node.location?.path;
 }
@@ -170,6 +174,9 @@ export async function retrieveHybrid(
     contextTokenBudget: Number.MAX_SAFE_INTEGER,
   };
   const graphResult = await retrieveFromGraph(scenario, corpus, graph, unbounded);
+  if (!changesAnalyzableSource(scenario.diff)) {
+    return graphResult;
+  }
   const lexicalResult = retrieveLexically(
     scenario,
     corpus,

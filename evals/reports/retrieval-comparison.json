@@ -8,7 +8,7 @@
     "graphMaxDepth": 4,
     "analyzerRevision": "checkout-webhook-fixture",
     "graphNodeCount": 61,
-    "graphEdgeCount": 133
+    "graphEdgeCount": 181
   },
   "methods": [
     {
@@ -23,7 +23,7 @@
         "disconnectedHitRate": 0.125,
         "characters": 23031,
         "tokens": 2815,
-        "latencyMs": 4.068709,
+        "latencyMs": 5.138377,
         "pathValidity": {
           "status": "unavailable",
           "claimedPaths": 0,
@@ -54,7 +54,7 @@
           ],
           "characters": 1914,
           "tokens": 240,
-          "latencyMs": 0.742292,
+          "latencyMs": 1.646292,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -86,7 +86,7 @@
           ],
           "characters": 1582,
           "tokens": 193,
-          "latencyMs": 0.365709,
+          "latencyMs": 0.359958,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -119,7 +119,7 @@
           ],
           "characters": 1996,
           "tokens": 241,
-          "latencyMs": 0.365583,
+          "latencyMs": 0.438667,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -152,7 +152,7 @@
           ],
           "characters": 1984,
           "tokens": 249,
-          "latencyMs": 0.302084,
+          "latencyMs": 0.31375,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -185,7 +185,7 @@
           ],
           "characters": 1990,
           "tokens": 239,
-          "latencyMs": 0.299875,
+          "latencyMs": 0.308375,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -217,7 +217,7 @@
           ],
           "characters": 1841,
           "tokens": 216,
-          "latencyMs": 0.280167,
+          "latencyMs": 0.297458,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -250,7 +250,7 @@
           ],
           "characters": 1914,
           "tokens": 240,
-          "latencyMs": 0.28725,
+          "latencyMs": 0.274959,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -283,7 +283,7 @@
           ],
           "characters": 1957,
           "tokens": 235,
-          "latencyMs": 0.281625,
+          "latencyMs": 0.269583,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -316,7 +316,7 @@
           ],
           "characters": 1957,
           "tokens": 235,
-          "latencyMs": 0.304583,
+          "latencyMs": 0.291542,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -349,7 +349,7 @@
           ],
           "characters": 1986,
           "tokens": 246,
-          "latencyMs": 0.276916,
+          "latencyMs": 0.270084,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -382,7 +382,7 @@
           ],
           "characters": 1990,
           "tokens": 239,
-          "latencyMs": 0.289167,
+          "latencyMs": 0.349417,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -415,7 +415,7 @@
           ],
           "characters": 1920,
           "tokens": 242,
-          "latencyMs": 0.273458,
+          "latencyMs": 0.318292,
           "pathValidity": {
             "status": "unavailable",
             "claimedPaths": 0,
@@ -433,19 +433,19 @@
       "method": "direct-reference",
       "aggregate": {
         "scenarioCount": 12,
-        "affectedContextRecallAtBudget": 0.494444,
-        "affectedFileRecallAtBudget": 0.486111,
-        "affectedSymbolRecallAtBudget": 0.5,
-        "owedTestPrecision": 1,
-        "owedTestRecall": 0.236111,
+        "affectedContextRecallAtBudget": 0.591667,
+        "affectedFileRecallAtBudget": 0.583333,
+        "affectedSymbolRecallAtBudget": 0.597222,
+        "owedTestPrecision": 0.916667,
+        "owedTestRecall": 0.402778,
         "disconnectedHitRate": 0,
-        "characters": 11846,
-        "tokens": 1435,
-        "latencyMs": 7.891836,
+        "characters": 14683,
+        "tokens": 1774,
+        "latencyMs": 8.886542,
         "pathValidity": {
           "status": "available",
-          "claimedPaths": 32,
-          "validPaths": 32,
+          "claimedPaths": 45,
+          "validPaths": 45,
           "invalidPaths": 0
         }
       },
@@ -465,7 +465,7 @@
           "retrievedTests": [],
           "characters": 679,
           "tokens": 88,
-          "latencyMs": 1.309959,
+          "latencyMs": 1.385334,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 1,
@@ -479,25 +479,26 @@
         {
           "id": "checkout-response-status",
           "title": "Return accepted for asynchronous checkout",
-          "affectedContextRecallAtBudget": 0.5,
-          "affectedFileRecallAtBudget": 0.5,
-          "affectedSymbolRecallAtBudget": 0.5,
+          "affectedContextRecallAtBudget": 1,
+          "affectedFileRecallAtBudget": 1,
+          "affectedSymbolRecallAtBudget": 1,
           "owedTestPrecision": 1,
           "owedTestRecall": 1,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
-            "src/server/routes.ts"
+            "src/server/routes.ts",
+            "src/server/app.ts"
           ],
           "retrievedTests": [
             "tests/routes.test.ts"
           ],
-          "characters": 903,
-          "tokens": 105,
-          "latencyMs": 0.568417,
+          "characters": 1582,
+          "tokens": 193,
+          "latencyMs": 0.707334,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 3,
-            "validPaths": 3,
+            "claimedPaths": 4,
+            "validPaths": 4,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -522,7 +523,7 @@
           ],
           "characters": 1442,
           "tokens": 174,
-          "latencyMs": 0.542792,
+          "latencyMs": 0.657583,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 4,
@@ -548,7 +549,7 @@
           "retrievedTests": [],
           "characters": 751,
           "tokens": 94,
-          "latencyMs": 0.388375,
+          "latencyMs": 0.521083,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 0,
@@ -562,23 +563,24 @@
         {
           "id": "event-type-expansion",
           "title": "Add a refunded payment event",
-          "affectedContextRecallAtBudget": 0.333333,
-          "affectedFileRecallAtBudget": 0.333333,
-          "affectedSymbolRecallAtBudget": 0.333333,
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
           "owedTestPrecision": 1,
           "owedTestRecall": 0,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
-            "src/domain/types.ts"
+            "src/domain/types.ts",
+            "src/webhooks/handler.ts"
           ],
           "retrievedTests": [],
-          "characters": 498,
-          "tokens": 61,
-          "latencyMs": 2.039083,
+          "characters": 1436,
+          "tokens": 172,
+          "latencyMs": 0.576417,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 1,
-            "validPaths": 1,
+            "claimedPaths": 3,
+            "validPaths": 3,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -588,23 +590,26 @@
         {
           "id": "failed-payment-status",
           "title": "Treat failed payments as retryable",
-          "affectedContextRecallAtBudget": 0.333333,
-          "affectedFileRecallAtBudget": 0.333333,
-          "affectedSymbolRecallAtBudget": 0.333333,
-          "owedTestPrecision": 1,
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0,
           "owedTestRecall": 0,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
-            "src/webhooks/handler.ts"
+            "src/webhooks/handler.ts",
+            "src/server/routes.ts"
           ],
-          "retrievedTests": [],
-          "characters": 938,
-          "tokens": 111,
-          "latencyMs": 0.439625,
+          "retrievedTests": [
+            "tests/routes.test.ts"
+          ],
+          "characters": 1841,
+          "tokens": 216,
+          "latencyMs": 0.591541,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 3,
-            "validPaths": 3,
+            "claimedPaths": 5,
+            "validPaths": 5,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -629,7 +634,7 @@
           ],
           "characters": 1416,
           "tokens": 179,
-          "latencyMs": 0.436625,
+          "latencyMs": 0.599917,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 4,
@@ -647,19 +652,21 @@
           "affectedFileRecallAtBudget": 0.333333,
           "affectedSymbolRecallAtBudget": 0.333333,
           "owedTestPrecision": 1,
-          "owedTestRecall": 0,
+          "owedTestRecall": 1,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/payments/client.ts"
           ],
-          "retrievedTests": [],
+          "retrievedTests": [
+            "tests/checkout.test.ts"
+          ],
           "characters": 780,
           "tokens": 86,
-          "latencyMs": 0.4965,
+          "latencyMs": 0.644125,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 3,
-            "validPaths": 3,
+            "claimedPaths": 6,
+            "validPaths": 6,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -673,19 +680,21 @@
           "affectedFileRecallAtBudget": 0.5,
           "affectedSymbolRecallAtBudget": 0.5,
           "owedTestPrecision": 1,
-          "owedTestRecall": 0,
+          "owedTestRecall": 1,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/payments/client.ts"
           ],
-          "retrievedTests": [],
+          "retrievedTests": [
+            "tests/checkout.test.ts"
+          ],
           "characters": 780,
           "tokens": 86,
-          "latencyMs": 0.476375,
+          "latencyMs": 0.596541,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 3,
-            "validPaths": 3,
+            "claimedPaths": 6,
+            "validPaths": 6,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -709,7 +718,7 @@
           ],
           "characters": 751,
           "tokens": 94,
-          "latencyMs": 0.416209,
+          "latencyMs": 0.499125,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 3,
@@ -731,16 +740,16 @@
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/checkout/repository.ts",
-            "src/webhooks/handler.ts"
+            "src/checkout/service.ts"
           ],
           "retrievedTests": [],
-          "characters": 1492,
-          "tokens": 178,
-          "latencyMs": 0.388667,
+          "characters": 1809,
+          "tokens": 213,
+          "latencyMs": 1.613792,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 3,
-            "validPaths": 3,
+            "claimedPaths": 5,
+            "validPaths": 5,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -765,7 +774,7 @@
           ],
           "characters": 1416,
           "tokens": 179,
-          "latencyMs": 0.389209,
+          "latencyMs": 0.49375,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 4,
@@ -782,19 +791,19 @@
       "method": "graph",
       "aggregate": {
         "scenarioCount": 12,
-        "affectedContextRecallAtBudget": 0.591667,
-        "affectedFileRecallAtBudget": 0.583333,
-        "affectedSymbolRecallAtBudget": 0.597222,
-        "owedTestPrecision": 0.916667,
-        "owedTestRecall": 0.625,
+        "affectedContextRecallAtBudget": 0.647222,
+        "affectedFileRecallAtBudget": 0.638889,
+        "affectedSymbolRecallAtBudget": 0.652778,
+        "owedTestPrecision": 0.833333,
+        "owedTestRecall": 0.708333,
         "disconnectedHitRate": 0,
-        "characters": 16770,
-        "tokens": 2053,
-        "latencyMs": 8.348,
+        "characters": 17498,
+        "tokens": 2122,
+        "latencyMs": 10.767293,
         "pathValidity": {
           "status": "available",
-          "claimedPaths": 151,
-          "validPaths": 151,
+          "claimedPaths": 170,
+          "validPaths": 170,
           "invalidPaths": 0
         }
       },
@@ -814,7 +823,7 @@
           "retrievedTests": [],
           "characters": 679,
           "tokens": 88,
-          "latencyMs": 0.379958,
+          "latencyMs": 0.57925,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 2,
@@ -843,11 +852,11 @@
           ],
           "characters": 1582,
           "tokens": 193,
-          "latencyMs": 0.53175,
+          "latencyMs": 0.7715,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 9,
-            "validPaths": 9,
+            "claimedPaths": 10,
+            "validPaths": 10,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -873,7 +882,7 @@
           ],
           "characters": 1442,
           "tokens": 174,
-          "latencyMs": 0.801875,
+          "latencyMs": 0.987792,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 13,
@@ -899,7 +908,7 @@
           "retrievedTests": [],
           "characters": 751,
           "tokens": 94,
-          "latencyMs": 0.284292,
+          "latencyMs": 0.35575,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 0,
@@ -913,25 +922,27 @@
         {
           "id": "event-type-expansion",
           "title": "Add a refunded payment event",
-          "affectedContextRecallAtBudget": 0.333333,
-          "affectedFileRecallAtBudget": 0.333333,
-          "affectedSymbolRecallAtBudget": 0.333333,
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
           "owedTestPrecision": 1,
-          "owedTestRecall": 0,
+          "owedTestRecall": 1,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/domain/types.ts",
-            "src/checkout/pricing.ts",
+            "src/webhooks/handler.ts",
             "src/checkout/repository.ts"
           ],
-          "retrievedTests": [],
-          "characters": 1803,
-          "tokens": 222,
-          "latencyMs": 0.844416,
+          "retrievedTests": [
+            "tests/webhook.test.ts"
+          ],
+          "characters": 1990,
+          "tokens": 239,
+          "latencyMs": 1.145708,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 12,
-            "validPaths": 12,
+            "claimedPaths": 16,
+            "validPaths": 16,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -941,26 +952,27 @@
         {
           "id": "failed-payment-status",
           "title": "Treat failed payments as retryable",
-          "affectedContextRecallAtBudget": 0.333333,
-          "affectedFileRecallAtBudget": 0.333333,
-          "affectedSymbolRecallAtBudget": 0.333333,
-          "owedTestPrecision": 1,
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.5,
           "owedTestRecall": 1,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/webhooks/handler.ts",
-            "src/server/app.ts"
+            "src/server/routes.ts"
           ],
           "retrievedTests": [
+            "tests/routes.test.ts",
             "tests/webhook.test.ts"
           ],
-          "characters": 1617,
-          "tokens": 199,
-          "latencyMs": 0.642375,
+          "characters": 1841,
+          "tokens": 216,
+          "latencyMs": 0.826459,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 15,
-            "validPaths": 15,
+            "claimedPaths": 18,
+            "validPaths": 18,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -985,7 +997,7 @@
           ],
           "characters": 1416,
           "tokens": 179,
-          "latencyMs": 0.7985,
+          "latencyMs": 0.903833,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 13,
@@ -1015,11 +1027,11 @@
           ],
           "characters": 1459,
           "tokens": 174,
-          "latencyMs": 0.788958,
+          "latencyMs": 1.084417,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 19,
-            "validPaths": 19,
+            "claimedPaths": 22,
+            "validPaths": 22,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1045,11 +1057,11 @@
           ],
           "characters": 1459,
           "tokens": 174,
-          "latencyMs": 0.773584,
+          "latencyMs": 1.069042,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 19,
-            "validPaths": 19,
+            "claimedPaths": 22,
+            "validPaths": 22,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1076,7 +1088,7 @@
           ],
           "characters": 1654,
           "tokens": 199,
-          "latencyMs": 0.8035,
+          "latencyMs": 0.956542,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 14,
@@ -1093,23 +1105,24 @@
           "affectedContextRecallAtBudget": 0.666667,
           "affectedFileRecallAtBudget": 0.666667,
           "affectedSymbolRecallAtBudget": 0.666667,
-          "owedTestPrecision": 1,
+          "owedTestPrecision": 0.5,
           "owedTestRecall": 0.5,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/checkout/repository.ts",
-            "src/webhooks/handler.ts"
+            "src/checkout/service.ts"
           ],
           "retrievedTests": [
+            "tests/routes.test.ts",
             "tests/webhook.test.ts"
           ],
-          "characters": 1492,
-          "tokens": 178,
-          "latencyMs": 0.917459,
+          "characters": 1809,
+          "tokens": 213,
+          "latencyMs": 1.186042,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 22,
-            "validPaths": 22,
+            "claimedPaths": 27,
+            "validPaths": 27,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1134,7 +1147,7 @@
           ],
           "characters": 1416,
           "tokens": 179,
-          "latencyMs": 0.781333,
+          "latencyMs": 0.900958,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 13,
@@ -1151,19 +1164,19 @@
       "method": "hybrid",
       "aggregate": {
         "scenarioCount": 12,
-        "affectedContextRecallAtBudget": 0.619445,
-        "affectedFileRecallAtBudget": 0.611111,
-        "affectedSymbolRecallAtBudget": 0.625,
-        "owedTestPrecision": 0.916667,
-        "owedTestRecall": 0.666667,
+        "affectedContextRecallAtBudget": 0.647222,
+        "affectedFileRecallAtBudget": 0.638889,
+        "affectedSymbolRecallAtBudget": 0.652778,
+        "owedTestPrecision": 0.833333,
+        "owedTestRecall": 0.75,
         "disconnectedHitRate": 0,
-        "characters": 22462,
-        "tokens": 2736,
-        "latencyMs": 12.189916,
+        "characters": 22518,
+        "tokens": 2742,
+        "latencyMs": 14.179791,
         "pathValidity": {
           "status": "available",
-          "claimedPaths": 151,
-          "validPaths": 151,
+          "claimedPaths": 170,
+          "validPaths": 170,
           "invalidPaths": 0
         }
       },
@@ -1185,7 +1198,7 @@
           "retrievedTests": [],
           "characters": 1914,
           "tokens": 240,
-          "latencyMs": 0.796958,
+          "latencyMs": 0.919375,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 2,
@@ -1214,11 +1227,11 @@
           ],
           "characters": 1582,
           "tokens": 193,
-          "latencyMs": 0.774041,
+          "latencyMs": 0.882458,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 9,
-            "validPaths": 9,
+            "claimedPaths": 10,
+            "validPaths": 10,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1245,7 +1258,7 @@
           ],
           "characters": 1996,
           "tokens": 241,
-          "latencyMs": 1.452416,
+          "latencyMs": 1.445833,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 13,
@@ -1275,7 +1288,7 @@
           ],
           "characters": 1984,
           "tokens": 249,
-          "latencyMs": 0.545167,
+          "latencyMs": 0.577708,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 0,
@@ -1289,24 +1302,27 @@
         {
           "id": "event-type-expansion",
           "title": "Add a refunded payment event",
-          "affectedContextRecallAtBudget": 0.333333,
-          "affectedFileRecallAtBudget": 0.333333,
-          "affectedSymbolRecallAtBudget": 0.333333,
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
           "owedTestPrecision": 1,
-          "owedTestRecall": 0,
+          "owedTestRecall": 1,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/domain/types.ts",
-            "src/checkout/service.ts"
+            "src/webhooks/handler.ts",
+            "src/checkout/repository.ts"
           ],
-          "retrievedTests": [],
-          "characters": 1753,
-          "tokens": 207,
-          "latencyMs": 1.106375,
+          "retrievedTests": [
+            "tests/webhook.test.ts"
+          ],
+          "characters": 1990,
+          "tokens": 239,
+          "latencyMs": 1.306125,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 12,
-            "validPaths": 12,
+            "claimedPaths": 16,
+            "validPaths": 16,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1319,7 +1335,7 @@
           "affectedContextRecallAtBudget": 0.666667,
           "affectedFileRecallAtBudget": 0.666667,
           "affectedSymbolRecallAtBudget": 0.666667,
-          "owedTestPrecision": 1,
+          "owedTestPrecision": 0.5,
           "owedTestRecall": 1,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
@@ -1327,15 +1343,16 @@
             "src/server/routes.ts"
           ],
           "retrievedTests": [
+            "tests/routes.test.ts",
             "tests/webhook.test.ts"
           ],
           "characters": 1841,
           "tokens": 216,
-          "latencyMs": 0.900166,
+          "latencyMs": 1.1785,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 15,
-            "validPaths": 15,
+            "claimedPaths": 18,
+            "validPaths": 18,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1361,7 +1378,7 @@
           ],
           "characters": 1914,
           "tokens": 240,
-          "latencyMs": 1.052333,
+          "latencyMs": 1.232708,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 13,
@@ -1392,11 +1409,11 @@
           ],
           "characters": 1957,
           "tokens": 235,
-          "latencyMs": 1.037042,
+          "latencyMs": 1.417417,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 19,
-            "validPaths": 19,
+            "claimedPaths": 22,
+            "validPaths": 22,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1423,11 +1440,11 @@
           ],
           "characters": 1957,
           "tokens": 235,
-          "latencyMs": 1.055917,
+          "latencyMs": 1.295958,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 19,
-            "validPaths": 19,
+            "claimedPaths": 22,
+            "validPaths": 22,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1454,7 +1471,7 @@
           ],
           "characters": 1654,
           "tokens": 199,
-          "latencyMs": 1.075709,
+          "latencyMs": 1.20525,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 14,
@@ -1471,24 +1488,24 @@
           "affectedContextRecallAtBudget": 0.666667,
           "affectedFileRecallAtBudget": 0.666667,
           "affectedSymbolRecallAtBudget": 0.666667,
-          "owedTestPrecision": 1,
+          "owedTestPrecision": 0.5,
           "owedTestRecall": 0.5,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/checkout/repository.ts",
-            "src/webhooks/handler.ts",
-            "src/domain/types.ts"
+            "src/checkout/service.ts"
           ],
           "retrievedTests": [
+            "tests/routes.test.ts",
             "tests/webhook.test.ts"
           ],
-          "characters": 1990,
-          "tokens": 239,
-          "latencyMs": 1.15375,
+          "characters": 1809,
+          "tokens": 213,
+          "latencyMs": 1.555375,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 22,
-            "validPaths": 22,
+            "claimedPaths": 27,
+            "validPaths": 27,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1514,7 +1531,7 @@
           ],
           "characters": 1920,
           "tokens": 242,
-          "latencyMs": 1.240042,
+          "latencyMs": 1.163084,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 13,
@@ -1531,19 +1548,19 @@
       "method": "graph-no-test-edges",
       "aggregate": {
         "scenarioCount": 12,
-        "affectedContextRecallAtBudget": 0.591667,
-        "affectedFileRecallAtBudget": 0.583333,
-        "affectedSymbolRecallAtBudget": 0.597222,
+        "affectedContextRecallAtBudget": 0.647222,
+        "affectedFileRecallAtBudget": 0.638889,
+        "affectedSymbolRecallAtBudget": 0.652778,
         "owedTestPrecision": 1,
         "owedTestRecall": 0,
         "disconnectedHitRate": 0,
-        "characters": 16770,
-        "tokens": 2053,
-        "latencyMs": 7.604124,
+        "characters": 17498,
+        "tokens": 2122,
+        "latencyMs": 8.733125,
         "pathValidity": {
           "status": "available",
-          "claimedPaths": 131,
-          "validPaths": 131,
+          "claimedPaths": 147,
+          "validPaths": 147,
           "invalidPaths": 0
         }
       },
@@ -1563,7 +1580,7 @@
           "retrievedTests": [],
           "characters": 679,
           "tokens": 88,
-          "latencyMs": 0.400125,
+          "latencyMs": 0.388333,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 2,
@@ -1590,11 +1607,11 @@
           "retrievedTests": [],
           "characters": 1582,
           "tokens": 193,
-          "latencyMs": 0.447041,
+          "latencyMs": 0.501708,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 8,
-            "validPaths": 8,
+            "claimedPaths": 9,
+            "validPaths": 9,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1617,7 +1634,7 @@
           "retrievedTests": [],
           "characters": 1442,
           "tokens": 174,
-          "latencyMs": 0.672375,
+          "latencyMs": 0.869542,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 10,
@@ -1643,7 +1660,7 @@
           "retrievedTests": [],
           "characters": 751,
           "tokens": 94,
-          "latencyMs": 0.259708,
+          "latencyMs": 0.307458,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 0,
@@ -1657,25 +1674,25 @@
         {
           "id": "event-type-expansion",
           "title": "Add a refunded payment event",
-          "affectedContextRecallAtBudget": 0.333333,
-          "affectedFileRecallAtBudget": 0.333333,
-          "affectedSymbolRecallAtBudget": 0.333333,
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
           "owedTestPrecision": 1,
           "owedTestRecall": 0,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/domain/types.ts",
-            "src/checkout/pricing.ts",
+            "src/webhooks/handler.ts",
             "src/checkout/repository.ts"
           ],
           "retrievedTests": [],
-          "characters": 1803,
-          "tokens": 222,
-          "latencyMs": 0.787541,
+          "characters": 1990,
+          "tokens": 239,
+          "latencyMs": 0.963875,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 12,
-            "validPaths": 12,
+            "claimedPaths": 15,
+            "validPaths": 15,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1685,24 +1702,24 @@
         {
           "id": "failed-payment-status",
           "title": "Treat failed payments as retryable",
-          "affectedContextRecallAtBudget": 0.333333,
-          "affectedFileRecallAtBudget": 0.333333,
-          "affectedSymbolRecallAtBudget": 0.333333,
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
           "owedTestPrecision": 1,
           "owedTestRecall": 0,
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/webhooks/handler.ts",
-            "src/server/app.ts"
+            "src/server/routes.ts"
           ],
           "retrievedTests": [],
-          "characters": 1617,
-          "tokens": 199,
-          "latencyMs": 0.812917,
+          "characters": 1841,
+          "tokens": 216,
+          "latencyMs": 0.670792,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 14,
-            "validPaths": 14,
+            "claimedPaths": 16,
+            "validPaths": 16,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1725,7 +1742,7 @@
           "retrievedTests": [],
           "characters": 1416,
           "tokens": 179,
-          "latencyMs": 0.719125,
+          "latencyMs": 0.73575,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 11,
@@ -1752,11 +1769,11 @@
           "retrievedTests": [],
           "characters": 1459,
           "tokens": 174,
-          "latencyMs": 0.656708,
+          "latencyMs": 0.831292,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 16,
-            "validPaths": 16,
+            "claimedPaths": 19,
+            "validPaths": 19,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1779,11 +1796,11 @@
           "retrievedTests": [],
           "characters": 1459,
           "tokens": 174,
-          "latencyMs": 0.663917,
+          "latencyMs": 0.796625,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 16,
-            "validPaths": 16,
+            "claimedPaths": 19,
+            "validPaths": 19,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1806,7 +1823,7 @@
           "retrievedTests": [],
           "characters": 1654,
           "tokens": 199,
-          "latencyMs": 0.641875,
+          "latencyMs": 0.665,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 10,
@@ -1828,16 +1845,16 @@
           "disconnectedHitRate": 0,
           "retrievedContextFiles": [
             "src/checkout/repository.ts",
-            "src/webhooks/handler.ts"
+            "src/checkout/service.ts"
           ],
           "retrievedTests": [],
-          "characters": 1492,
-          "tokens": 178,
-          "latencyMs": 0.8545,
+          "characters": 1809,
+          "tokens": 213,
+          "latencyMs": 1.057583,
           "pathValidity": {
             "status": "available",
-            "claimedPaths": 21,
-            "validPaths": 21,
+            "claimedPaths": 25,
+            "validPaths": 25,
             "invalidPaths": 0
           },
           "graphExecuted": true,
@@ -1860,7 +1877,7 @@
           "retrievedTests": [],
           "characters": 1416,
           "tokens": 179,
-          "latencyMs": 0.688292,
+          "latencyMs": 0.945167,
           "pathValidity": {
             "status": "available",
             "claimedPaths": 11,

@@ -19,7 +19,8 @@ combine complete graph and lexical context rankings before enforcing the same
 budgets. It preserves graph evidence paths and graph-proven test obligations. If
 the analyzer reports unsupported changes and graph returns no test obligation,
 hybrid admits only the highest-ranked lexical test rather than filling every
-available test slot. Supported changes do not receive an unproven test fallback.
+available test slot. Supported changes do not receive an unproven test fallback,
+and non-TypeScript patches receive no lexical code fallback.
 Every method uses the same character and token caps. Reports include affected
 file/symbol recall, owed-test precision/recall, disconnected-hit rate, context
 size, evidence-path validity, and measured retrieval latency. JSON and Markdown
@@ -50,12 +51,8 @@ instead of assigning an artificial recall score.
 All four methods use 12,000 characters, 3,000 tokens, and at most three tests.
 Each scenario runs the production analyzer at its full base SHA. Across the seven
 independent revisions, the run indexes 17,007 files / 43,751,999 characters and
-constructs 53,408 graph nodes / 129,333 edges (repeated files count once per
-revision). On the development Darwin host, the full command including TypeScript
-compilation took 28.62 seconds wall clock on 2026-08-15. This single observation
-is not a cross-machine performance claim.
+constructs 60,571 graph nodes / 239,928 edges (repeated files count once per
+revision).
 
 Committed reports fix clocks at zero for byte reproducibility. Pass `--measure`
 to capture local preparation and retrieval timings in a non-reproducible run.
-Hybrid retrieval is not reported because no production hybrid implementation
-exists in this revision.

@@ -446,6 +446,7 @@ export async function evaluateRealWorld(
     "lexical-bm25",
     "direct-reference",
     "graph",
+    "hybrid",
     "graph-no-test-edges",
   ];
   return {
@@ -465,10 +466,7 @@ export async function evaluateRealWorld(
         ? "Clocks are fixed at zero so committed reports are byte-deterministic; structural work counts remain measured."
         : "Preparation and retrieval latency use the local monotonic clock and are not cross-machine benchmarks.",
       includedMethods,
-      excludedMethods: [{
-        method: "hybrid",
-        reason: "No production hybrid retriever exists in this revision.",
-      }],
+      excludedMethods: [],
     },
     scenarioAnalysis,
     methods: includedMethods.map((method) => {

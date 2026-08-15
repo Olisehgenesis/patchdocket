@@ -3,6 +3,7 @@ import path from "node:path";
 import test from "node:test";
 import { indexFixture, loadScenarios } from "../src/corpus.js";
 import { analyzeComparisonInput, evaluate, evaluateComparison } from "../src/evaluate.js";
+import { retrieveHybrid } from "../src/graph.js";
 import { comparisonToMarkdown, toJson, toMarkdown } from "../src/report.js";
 
 const fixtureRoot = path.resolve(
@@ -130,4 +131,36 @@ test("comparison is deterministic under reordered inputs with an injected clock"
     corpus: corpus.slice().reverse()
   }, options);
   assert.deepEqual(first, second);
+});
+
+test("hybrid does not invent code context for non-source patches", async () => {
+  const corpus = await indexFixture(fixtureRoot);
+  const scenario = {
+    id: "documentation-only",
+    title: "Documentation-only change",
+    diff: [
+      "--- a/docs/guide.mdx",
+      "+++ b/docs/guide.mdx",
+      "@@ -1 +1 @@",
+      "-Checkout guide",
+      "+Updated checkout payment guide",
+    ].join("\n"),
+    groundTruth: {
+      affectedFiles: [],
+      affectedSymbols: [],
+      owedTests: [],
+      disconnectedFiles: ["src/payment/client.ts"],
+    },
+  };
+  const input = await analyzeComparisonInput(fixtureRoot, [scenario], corpus, "docs-only");
+  const result = await retrieveHybrid(scenario, corpus, input.graph, {
+    contextCharacterBudget: 2000,
+    contextTokenBudget: 500,
+    maxTests: 3,
+    maxDepth: 4,
+  });
+
+  assert.deepEqual(result.context, []);
+  assert.deepEqual(result.tests, []);
+  assert.equal(result.graphExecuted, false);
 });
