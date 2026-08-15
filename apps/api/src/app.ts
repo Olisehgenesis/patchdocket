@@ -1,0 +1,249 @@
+import { createHash } from "node:crypto";
+import Fastify, { type FastifyInstance } from "fastify";
+import type {
+  AnalyzePatchRequest,
+  HealthResponse,
+  IngestRepositoryRequest,
+  IngestRepositoryResponse,
+  PatchAnalysis,
+  RepositoryGraph,
+} from "@patchproof/shared";
+import type { GraphStore } from "@patchproof/hydradb";
+
+import { RequestError, type ApiErrorBody, type RepositoryAnalyzer } from "./types.js";
+
+export interface ApiDependencies {
+  graph: GraphStore;
+  analyzer: RepositoryAnalyzer;
+  version?: string;
+  logger?: boolean;
+}
+
+export function buildApp(dependencies: ApiDependencies): FastifyInstance {
+  const app = Fastify({ logger: dependencies.logger ?? false });
+  const version = dependencies.version ?? "0.1.0";
+
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof RequestError) {
+      const body: ApiErrorBody = {
+        error: {
+          code: error.code,
+          message: error.message,
+          ...(error.details === undefined ? {} : { details: error.details }),
+        },
+      };
+      void reply.status(error.statusCode).send(body);
+      return;
+    }
+    if ("validation" in error && error.validation) {
+      void reply.status(400).send({
+        error: {
+          code: "INVALID_REQUEST",
+          message: "Request validation failed",
+          details: error.validation,
+        },
+      } satisfies ApiErrorBody);
+      return;
+    }
+
+    app.log.error(error);
+    void reply.status(500).send({
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "The request could not be completed",
+      },
+    } satisfies ApiErrorBody);
+  });
+
+  app.get("/health", async (_request, reply) => {
+    const health = await dependencies.graph.health();
+    const body: HealthResponse = {
+      status: health.connected ? "ok" : "degraded",
+      hydraDb: health.connected ? "connected" : "unavailable",
+      version,
+    };
+    return reply.status(health.connected ? 200 : 503).send(body);
+  });
+
+  app.post<{ Body: IngestRepositoryRequest }>(
+    "/v1/repositories/ingest",
+    { schema: { body: ingestRequestSchema } },
+    async (request, reply) => {
+      const startedAt = performance.now();
+      const graph = await dependencies.analyzer.analyzeRepository({
+        repositoryPath: request.body.repositoryPath,
+        ...(request.body.revision === undefined ? {} : { revision: request.body.revision }),
+      });
+      const counts = await dependencies.graph.ingest(graph);
+      const response: IngestRepositoryResponse = {
+        repositoryId: graph.repositoryId,
+        revision: graph.revision,
+        nodeCount: counts.nodeCount,
+        edgeCount: counts.edgeCount,
+        durationMs: elapsed(startedAt),
+      };
+      return reply.status(201).send(response);
+    },
+  );
+
+  app.post<{ Body: AnalyzePatchRequest }>(
+    "/v1/patches/analyze",
+    { schema: { body: analyzeRequestSchema } },
+    async (request) => {
+      validateAnalysisBounds(request.body);
+      const startedAt = performance.now();
+      const graph = await dependencies.analyzer.analyzeRepository({
+        repositoryPath: request.body.repositoryPath,
+        revision: request.body.revision,
+      });
+      await dependencies.graph.ingest(graph);
+      const mapping = dependencies.analyzer.mapUnifiedDiffToSymbols(
+        request.body.unifiedDiff,
+        graph.nodes,
+      );
+      const changedSymbolIds = mapping.changedSymbols.map(({ symbolId }) => symbolId);
+      const limit = contextLimit(request.body.contextTokenBudget);
+      const query = {
+        repositoryId: graph.repositoryId,
+        changedSymbolIds,
+        ...(request.body.maxDepth === undefined ? {} : { maxDepth: request.body.maxDepth }),
+        limit,
+      };
+      const [context, tests, stats] = await Promise.all([
+        dependencies.graph.contextObligations(query),
+        dependencies.graph.testObligations(query),
+        dependencies.graph.stats(graph.repositoryId),
+      ]);
+      const analysis: PatchAnalysis = {
+        analysisId: analysisId(graph.repositoryId, graph.revision, request.body.unifiedDiff),
+        repositoryId: graph.repositoryId,
+        revision: graph.revision,
+        changedSymbols: mapping.changedSymbols,
+        context,
+        tests,
+        unsupportedChanges: mapping.unsupportedChanges,
+        metrics: {
+          analyzedAt: new Date().toISOString(),
+          durationMs: elapsed(startedAt),
+          graphNodeCount: stats.nodeCount,
+          graphEdgeCount: stats.edgeCount,
+        },
+      };
+      return analysis;
+    },
+  );
+
+  app.post<{ Body: RepositoryGraph }>(
+    "/v1/demo/ingest",
+    { schema: { body: graphSchema } },
+    async (request, reply) => {
+      const counts = await dependencies.graph.ingest(request.body);
+      return reply.status(201).send({
+        repositoryId: request.body.repositoryId,
+        revision: request.body.revision,
+        ...counts,
+      });
+    },
+  );
+
+  app.post("/v1/demo/reset", async (_request, reply) => {
+    await dependencies.graph.reset();
+    return reply.status(204).send();
+  });
+
+  app.get<{ Params: { repositoryId: string } }>(
+    "/v1/demo/repositories/:repositoryId",
+    { schema: { params: repositoryParamsSchema } },
+    async (request) => ({
+      repositoryId: request.params.repositoryId,
+      ...(await dependencies.graph.stats(request.params.repositoryId)),
+    }),
+  );
+
+  app.addHook("onClose", async () => {
+    await dependencies.graph.close();
+  });
+
+  return app;
+}
+
+const ingestRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["repositoryPath"],
+  properties: {
+    repositoryPath: { type: "string", minLength: 1 },
+    revision: { type: "string", minLength: 1 },
+  },
+} as const;
+
+const analyzeRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["repositoryPath", "revision", "unifiedDiff"],
+  properties: {
+    repositoryPath: { type: "string", minLength: 1 },
+    revision: { type: "string", minLength: 1 },
+    unifiedDiff: { type: "string", minLength: 1 },
+    maxDepth: { type: "integer", minimum: 1, maximum: 8 },
+    contextTokenBudget: { type: "integer", minimum: 128, maximum: 100000 },
+  },
+} as const;
+
+const graphSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["repositoryId", "revision", "nodes", "edges"],
+  properties: {
+    repositoryId: { type: "string", minLength: 1 },
+    revision: { type: "string", minLength: 1 },
+    nodes: { type: "array", maxItems: 100000, items: { type: "object" } },
+    edges: { type: "array", maxItems: 200000, items: { type: "object" } },
+  },
+} as const;
+
+const repositoryParamsSchema = {
+  type: "object",
+  required: ["repositoryId"],
+  properties: { repositoryId: { type: "string", minLength: 1 } },
+} as const;
+
+function validateAnalysisBounds(request: AnalyzePatchRequest): void {
+  if (
+    request.maxDepth !== undefined &&
+    (!Number.isInteger(request.maxDepth) || request.maxDepth < 1 || request.maxDepth > 8)
+  ) {
+    throw new RequestError(400, "INVALID_MAX_DEPTH", "maxDepth must be between 1 and 8");
+  }
+  if (
+    request.contextTokenBudget !== undefined &&
+    (!Number.isInteger(request.contextTokenBudget) ||
+      request.contextTokenBudget < 128 ||
+      request.contextTokenBudget > 100_000)
+  ) {
+    throw new RequestError(
+      400,
+      "INVALID_CONTEXT_BUDGET",
+      "contextTokenBudget must be between 128 and 100000",
+    );
+  }
+}
+
+function contextLimit(tokenBudget = 6_000): number {
+  return Math.max(1, Math.min(200, Math.floor(tokenBudget / 120)));
+}
+
+function elapsed(startedAt: number): number {
+  return Number((performance.now() - startedAt).toFixed(3));
+}
+
+function analysisId(repositoryId: string, revision: string, diff: string): string {
+  return createHash("sha256")
+    .update(repositoryId)
+    .update("\0")
+    .update(revision)
+    .update("\0")
+    .update(diff)
+    .digest("hex")
+    .slice(0, 24);
+}
