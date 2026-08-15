@@ -6,6 +6,7 @@ export type {
   GraphStats,
   GraphStore,
   IngestOptions,
+  RepositorySnapshot,
 } from "./types.js";
 export {
   DEFAULT_BATCH_SIZE,

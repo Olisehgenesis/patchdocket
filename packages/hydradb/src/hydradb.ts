@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import neo4j, {
   type Driver,
   type Record as Neo4jRecord,
@@ -8,41 +7,21 @@ import type {
   GraphEdge,
   GraphNode,
   RepositoryGraph,
-  SourceLocation,
 } from "@patchproof/shared";
 
+import { EDGE_KINDS, asNumber, readLocation, vertexId, type VertexId } from "./graph-model.js";
 import { validateGraph } from "./memory.js";
-import {
-  collectContextObligations,
-  collectEvidencePaths,
-  collectTestObligations,
-  type GraphReader,
-  type IncomingFact,
-} from "./traversal.js";
+import { contextObligationsFromPaths, testObligationsFromPaths } from "./traversal.js";
+import { collectNativeEvidencePaths } from "./native-paths.js";
 import type {
   GraphHealth,
   GraphQuery,
   GraphStats,
   GraphStore,
   IngestOptions,
+  RepositorySnapshot,
 } from "./types.js";
 import { normalizeBatchSize } from "./types.js";
-
-const EDGE_KINDS = [
-  "CONTAINS",
-  "DECLARES",
-  "CALLS",
-  "IMPORTS",
-  "IMPLEMENTS",
-  "READS_CONFIG",
-  "DISPATCHES_TO",
-  "COVERS",
-  "MODIFIES",
-  "EXTENDS",
-  "REFERENCES_TYPE",
-  "STARTS_WITH",
-  "REGISTERS",
-] as const satisfies readonly EdgeKind[];
 
 export interface HydraDbConfig {
   uri: string;
@@ -56,6 +35,7 @@ interface NodeRow {
   ingestionKey: string;
   graphId: string;
   repositoryId: string;
+  revision: string;
   kind: string;
   label: string;
   metadataJson: string;
@@ -77,7 +57,7 @@ interface EdgeRow {
   evidenceEndLine: number;
 }
 
-export class HydraDbGraphStore implements GraphStore, GraphReader {
+export class HydraDbGraphStore implements GraphStore {
   readonly #driver: Driver;
   readonly #database: string | undefined;
 
@@ -120,7 +100,7 @@ export class HydraDbGraphStore implements GraphStore, GraphReader {
     const session = this.#session();
     try {
       for (const batch of batches(
-        graph.nodes.map((node) => nodeRow(graph.repositoryId, ingestionKey, node)),
+        graph.nodes.map((node) => nodeRow(graph.repositoryId, graph.revision, ingestionKey, node)),
         batchSize,
       )) {
         await session.run(UPSERT_NODES, { rows: batch });
@@ -197,100 +177,50 @@ export class HydraDbGraphStore implements GraphStore, GraphReader {
     }
   }
 
+  async repository(repositoryId: string): Promise<RepositorySnapshot | undefined> {
+    const session = this.#session();
+    try {
+      const result = await session.run(
+        `MATCH (n:GraphNode) WHERE n.repositoryId = $repositoryId
+         RETURN n.graphId AS graphId,
+                n.kind AS kind,
+                n.label AS label,
+                n.metadataJson AS metadataJson,
+                n.locationPath AS locationPath,
+                n.locationStartLine AS locationStartLine,
+                n.locationEndLine AS locationEndLine,
+                n.revision AS revision`,
+        { repositoryId },
+      );
+      if (result.records.length === 0) {
+        return undefined;
+      }
+      const revision = String(result.records[0]?.get("revision") ?? "");
+      return {
+        repositoryId,
+        revision,
+        nodes: result.records.map(readProjectedNode),
+      };
+    } finally {
+      await session.close();
+    }
+  }
+
   async evidencePaths(query: GraphQuery) {
-    return collectEvidencePaths(this, query);
+    const session = this.#session();
+    try {
+      return await collectNativeEvidencePaths(session, query);
+    } finally {
+      await session.close();
+    }
   }
 
   async contextObligations(query: GraphQuery) {
-    return collectContextObligations(this, query);
+    return contextObligationsFromPaths(await this.evidencePaths(query));
   }
 
   async testObligations(query: GraphQuery) {
-    return collectTestObligations(this, query);
-  }
-
-  async nodes(repositoryId: string, ids: string[]): Promise<GraphNode[]> {
-    if (ids.length === 0) {
-      return [];
-    }
-    const session = this.#session();
-    try {
-      const nodes: GraphNode[] = [];
-      for (const id of ids) {
-        const result = await session.run(
-          `MATCH (n:GraphNode {id: $vertex})
-           WHERE n.repositoryId = $repositoryId
-           RETURN n.graphId AS graphId,
-                  n.kind AS kind,
-                  n.label AS label,
-                  n.metadataJson AS metadataJson,
-                  n.locationPath AS locationPath,
-                  n.locationStartLine AS locationStartLine,
-                  n.locationEndLine AS locationEndLine`,
-          { repositoryId, vertex: vertexId(repositoryId, id) },
-        );
-        nodes.push(...result.records.map(readProjectedNode));
-      }
-      return nodes;
-    } finally {
-      await session.close();
-    }
-  }
-
-  async incoming(repositoryId: string, targetIds: string[]): Promise<IncomingFact[]> {
-    if (targetIds.length === 0) {
-      return [];
-    }
-    const session = this.#session();
-    try {
-      const facts: IncomingFact[] = [];
-      for (const targetId of targetIds) {
-        for (const kind of EDGE_KINDS) {
-          let result;
-          try {
-            result = await session.run(
-              compactCypher(`
-               MATCH (source:GraphNode)-[edge:${kind}]->(target:GraphNode {id: $targetVertex})
-             WHERE source.repositoryId = $repositoryId
-               AND target.repositoryId = $repositoryId
-             RETURN source.graphId AS sourceGraphId,
-                    source.kind AS sourceKind,
-                    source.label AS sourceLabel,
-                    source.metadataJson AS sourceMetadataJson,
-                    source.locationPath AS sourceLocationPath,
-                    source.locationStartLine AS sourceLocationStartLine,
-                    source.locationEndLine AS sourceLocationEndLine,
-                    target.graphId AS targetGraphId,
-                    target.kind AS targetKind,
-                    target.label AS targetLabel,
-                    target.metadataJson AS targetMetadataJson,
-                    target.locationPath AS targetLocationPath,
-                    target.locationStartLine AS targetLocationStartLine,
-                    target.locationEndLine AS targetLocationEndLine,
-                    edge.graphId AS edgeGraphId,
-                    edge.confidence AS edgeConfidence,
-                    edge.evidencePath AS edgeEvidencePath,
-                    edge.evidenceStartLine AS edgeEvidenceStartLine,
-                    edge.evidenceEndLine AS edgeEvidenceEndLine
-              `),
-              { repositoryId, targetVertex: vertexId(repositoryId, targetId) },
-            );
-          } catch (error) {
-            const detail = error instanceof Error ? error.message : String(error);
-            throw new Error(
-              `HydraDB incoming ${kind} query failed for ${targetId}: ${detail}`,
-              { cause: error },
-            );
-          }
-          facts.push(
-            ...result.records.map((record) => readIncomingFact(kind, record)),
-          );
-        }
-      }
-      return facts;
-    } finally {
-      await session.close();
-    }
+    return testObligationsFromPaths(await this.evidencePaths(query));
   }
 
   async close(): Promise<void> {
@@ -311,6 +241,7 @@ SET n:GraphNode,
     n.ingestionKey = row.ingestionKey,
     n.graphId = row.graphId,
     n.repositoryId = row.repositoryId,
+    n.revision = row.revision,
     n.kind = row.kind,
     n.label = row.label,
     n.metadataJson = row.metadataJson,
@@ -358,12 +289,18 @@ function deleteRepositoryEdges(kind: EdgeKind): string {
   return `MATCH ()-[edge:${kind} {repositoryId: $repositoryId}]->() DELETE edge`;
 }
 
-function nodeRow(repositoryId: string, ingestionKey: string, node: GraphNode): NodeRow {
+function nodeRow(
+  repositoryId: string,
+  revision: string,
+  ingestionKey: string,
+  node: GraphNode,
+): NodeRow {
   return {
     vertex: vertexId(repositoryId, node.id),
     ingestionKey,
     graphId: node.id,
     repositoryId,
+    revision,
     kind: node.kind,
     label: node.label,
     metadataJson: JSON.stringify(node.metadata ?? {}),
@@ -403,62 +340,6 @@ function readProjectedNode(record: Neo4jRecord): GraphNode {
   };
 }
 
-function readIncomingFact(kind: EdgeKind, record: Neo4jRecord): IncomingFact {
-  const source = readPrefixedNode(record, "source");
-  const target = readPrefixedNode(record, "target");
-  const evidence = readLocation(
-    record.get("edgeEvidencePath"),
-    record.get("edgeEvidenceStartLine"),
-    record.get("edgeEvidenceEndLine"),
-  );
-  const edge: GraphEdge = {
-    id: String(record.get("edgeGraphId")),
-    kind,
-    from: source.id,
-    to: target.id,
-    confidence: Number(record.get("edgeConfidence")),
-    ...(evidence ? { evidence } : {}),
-  };
-  return { source, target, edge };
-}
-
-function readPrefixedNode(record: Neo4jRecord, prefix: "source" | "target"): GraphNode {
-  const location = readLocation(
-    record.get(`${prefix}LocationPath`),
-    record.get(`${prefix}LocationStartLine`),
-    record.get(`${prefix}LocationEndLine`),
-  );
-  return {
-    id: String(record.get(`${prefix}GraphId`)),
-    kind: record.get(`${prefix}Kind`) as GraphNode["kind"],
-    label: String(record.get(`${prefix}Label`)),
-    ...(location ? { location } : {}),
-    metadata: JSON.parse(String(record.get(`${prefix}MetadataJson`) ?? "{}")) as NonNullable<GraphNode["metadata"]>,
-  };
-}
-
-function readLocation(
-  path: unknown,
-  startLine: unknown,
-  endLine: unknown,
-): SourceLocation | undefined {
-  if (path === null || path === undefined || path === "") {
-    return undefined;
-  }
-  return {
-    path: String(path),
-    startLine: asNumber(startLine),
-    endLine: asNumber(endLine),
-  };
-}
-
-function asNumber(value: unknown): number {
-  if (neo4j.isInt(value)) {
-    return value.toNumber();
-  }
-  return Number(value ?? 0);
-}
-
 function batches<T>(values: T[], size: number): T[][] {
   const result: T[][] = [];
   for (let index = 0; index < values.length; index += size) {
@@ -467,18 +348,3 @@ function batches<T>(values: T[], size: number): T[][] {
   return result;
 }
 
-function compactCypher(query: string): string {
-  return query.replace(/\s+/g, " ").trim();
-}
-
-type VertexId = ReturnType<typeof neo4j.int>;
-
-function vertexId(repositoryId: string, graphId: string): VertexId {
-  const digest = createHash("sha256")
-    .update(repositoryId)
-    .update("\0")
-    .update(graphId)
-    .digest("hex")
-    .slice(0, 13);
-  return neo4j.int(Number.parseInt(digest, 16));
-}

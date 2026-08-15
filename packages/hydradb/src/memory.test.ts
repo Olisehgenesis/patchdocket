@@ -63,3 +63,20 @@ test("rejects invalid graph endpoints and unbounded query values", async () => {
     /maxDepth/,
   );
 });
+
+test("repository() returns the ingested revision and nodes without re-analyzing", async () => {
+  const store = new InMemoryGraphStore();
+  assert.equal(await store.repository("repo"), undefined);
+
+  await store.ingest(graph);
+  const snapshot = await store.repository("repo");
+  assert.equal(snapshot?.repositoryId, "repo");
+  assert.equal(snapshot?.revision, "abc");
+  assert.deepEqual(
+    snapshot?.nodes.map((node) => node.id).sort(),
+    ["caller", "changed", "test"],
+  );
+
+  await store.ingest({ ...graph, revision: "def" });
+  assert.equal((await store.repository("repo"))?.revision, "def");
+});

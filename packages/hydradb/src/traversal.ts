@@ -98,7 +98,23 @@ export async function collectContextObligations(
   reader: GraphReader,
   query: GraphQuery,
 ): Promise<ContextObligation[]> {
-  const paths = await collectEvidencePaths(reader, query);
+  return contextObligationsFromPaths(await collectEvidencePaths(reader, query));
+}
+
+export async function collectTestObligations(
+  reader: GraphReader,
+  query: GraphQuery,
+): Promise<TestObligation[]> {
+  return testObligationsFromPaths(await collectEvidencePaths(reader, query));
+}
+
+/**
+ * Derives ranked context obligations from an already-retrieved set of
+ * evidence paths. Shared by the reader-based reference traversal above and
+ * by HydraDB's native `algo.SSpaths` retrieval in `native-paths.ts`, so both
+ * sources of evidence paths are turned into obligations identically.
+ */
+export function contextObligationsFromPaths(paths: EvidencePath[]): ContextObligation[] {
   const obligations = new Map<string, ContextObligation>();
 
   for (const path of paths) {
@@ -120,11 +136,12 @@ export async function collectContextObligations(
   return [...obligations.values()].sort((left, right) => right.score - left.score);
 }
 
-export async function collectTestObligations(
-  reader: GraphReader,
-  query: GraphQuery,
-): Promise<TestObligation[]> {
-  const paths = await collectEvidencePaths(reader, query);
+/**
+ * Derives ranked test obligations from an already-retrieved set of evidence
+ * paths. Shared by the reader-based reference traversal above and by
+ * HydraDB's native `algo.SSpaths` retrieval in `native-paths.ts`.
+ */
+export function testObligationsFromPaths(paths: EvidencePath[]): TestObligation[] {
   const obligations = new Map<string, TestObligation>();
 
   for (const path of paths) {
@@ -150,11 +167,11 @@ export async function collectTestObligations(
   );
 }
 
-function scorePath(confidence: number, depth: number): number {
+export function scorePath(confidence: number, depth: number): number {
   return Number((confidence / (1 + (depth - 1) * 0.15)).toFixed(6));
 }
 
-function dedupePaths(paths: EvidencePath[]): EvidencePath[] {
+export function dedupePaths(paths: EvidencePath[]): EvidencePath[] {
   const unique = new Map<string, EvidencePath>();
   for (const path of paths) {
     const key = `${path.nodes[0]?.id}:${path.nodes.at(-1)?.id}`;

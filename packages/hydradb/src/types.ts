@@ -1,6 +1,7 @@
 import type {
   ContextObligation,
   EvidencePath,
+  GraphNode,
   RepositoryGraph,
   TestObligation,
 } from "@patchproof/shared";
@@ -26,12 +27,27 @@ export interface IngestOptions {
   batchSize?: number;
 }
 
+/**
+ * A previously ingested repository's graph nodes and the revision they were
+ * ingested at, retrieved without re-analyzing or re-ingesting the
+ * repository. Backs patch analysis against an already-ingested graph.
+ */
+export interface RepositorySnapshot {
+  repositoryId: string;
+  revision: string;
+  nodes: GraphNode[];
+}
+
 export interface GraphStore {
   health(): Promise<GraphHealth>;
   ingest(graph: RepositoryGraph, options?: IngestOptions): Promise<GraphStats>;
   clear(repositoryId: string): Promise<void>;
   reset(): Promise<void>;
   stats(repositoryId: string): Promise<GraphStats>;
+  /** Returns the previously ingested graph nodes and revision for
+   * `repositoryId`, or `undefined` if it has not been ingested. Never reads
+   * or re-analyzes the source repository. */
+  repository(repositoryId: string): Promise<RepositorySnapshot | undefined>;
   evidencePaths(query: GraphQuery): Promise<EvidencePath[]>;
   contextObligations(query: GraphQuery): Promise<ContextObligation[]>;
   testObligations(query: GraphQuery): Promise<TestObligation[]>;

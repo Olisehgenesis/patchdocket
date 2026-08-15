@@ -13,6 +13,7 @@ import type {
   GraphStats,
   GraphStore,
   IngestOptions,
+  RepositorySnapshot,
 } from "./types.js";
 import { normalizeBatchSize } from "./types.js";
 
@@ -53,6 +54,18 @@ export class InMemoryGraphStore implements GraphStore, GraphReader {
     return {
       nodeCount: graph?.nodes.size ?? 0,
       edgeCount: graph?.edges.size ?? 0,
+    };
+  }
+
+  async repository(repositoryId: string): Promise<RepositorySnapshot | undefined> {
+    const graph = this.#graphs.get(repositoryId);
+    if (!graph) {
+      return undefined;
+    }
+    return {
+      repositoryId,
+      revision: graph.revision,
+      nodes: [...graph.nodes.values()].map((node) => structuredClone(node)),
     };
   }
 
