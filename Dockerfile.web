@@ -19,7 +19,8 @@ RUN npm ci
 
 COPY apps/web apps/web
 COPY packages/shared packages/shared
-RUN npm run build -w @patchproof/web
+RUN npm run build -w @patchproof/shared \
+    && npm run build -w @patchproof/web
 
 FROM nginx:1.27.5-alpine
 
