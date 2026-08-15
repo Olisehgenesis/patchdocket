@@ -98,6 +98,7 @@ test("analyzes a patch into evidence-backed context and tests", async (context) 
       maxDepth: 3,
     },
   });
+
   assert.equal(response.statusCode, 200);
   const body = response.json();
   assert.equal(body.context[0].node.id, "entry");
@@ -106,6 +107,22 @@ test("analyzes a patch into evidence-backed context and tests", async (context) 
     "entry",
     "changed",
   ]);
+});
+
+test("supports the web client's unversioned patch analysis route", async (context) => {
+  const app = buildApp({ graph: new InMemoryGraphStore(), analyzer });
+  context.after(() => app.close());
+  const response = await app.inject({
+    method: "POST",
+    url: "/patches/analyze",
+    payload: {
+      repositoryPath: "/repo",
+      revision: "abc",
+      unifiedDiff: "--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-old\n+new",
+    },
+  });
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.json().changedSymbols[0].symbolId, "changed");
 });
 
 test("returns explicit validation errors", async (context) => {

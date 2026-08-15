@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type {
   AnalyzePatchRequest,
   HealthResponse,
@@ -86,51 +86,63 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
     },
   );
 
+  const analyzePatch = async (
+    request: FastifyRequest<{ Body: AnalyzePatchRequest }>,
+  ): Promise<PatchAnalysis> => {
+    validateAnalysisBounds(request.body);
+    const startedAt = performance.now();
+    const graph = await dependencies.analyzer.analyzeRepository({
+      repositoryPath: request.body.repositoryPath,
+      revision: request.body.revision,
+    });
+    await dependencies.graph.ingest(graph);
+    const mapping = dependencies.analyzer.mapUnifiedDiffToSymbols(
+      request.body.unifiedDiff,
+      graph.nodes,
+    );
+    const changedSymbolIds = mapping.changedSymbols.map(({ symbolId }) => symbolId);
+    const limit = contextLimit(request.body.contextTokenBudget);
+    const query = {
+      repositoryId: graph.repositoryId,
+      changedSymbolIds,
+      ...(request.body.maxDepth === undefined ? {} : { maxDepth: request.body.maxDepth }),
+      limit,
+    };
+    const [context, tests, stats] = await Promise.all([
+      dependencies.graph.contextObligations(query),
+      dependencies.graph.testObligations(query),
+      dependencies.graph.stats(graph.repositoryId),
+    ]);
+    const analysis: PatchAnalysis = {
+      analysisId: analysisId(graph.repositoryId, graph.revision, request.body.unifiedDiff),
+      repositoryId: graph.repositoryId,
+      revision: graph.revision,
+      changedSymbols: mapping.changedSymbols,
+      context,
+      tests,
+      unsupportedChanges: mapping.unsupportedChanges,
+      metrics: {
+        analyzedAt: new Date().toISOString(),
+        durationMs: elapsed(startedAt),
+        graphNodeCount: stats.nodeCount,
+        graphEdgeCount: stats.edgeCount,
+      },
+    };
+    return analysis;
+  };
+
+  const analyzeRouteOptions = {
+    schema: { body: analyzeRequestSchema },
+  } as const;
   app.post<{ Body: AnalyzePatchRequest }>(
     "/v1/patches/analyze",
-    { schema: { body: analyzeRequestSchema } },
-    async (request) => {
-      validateAnalysisBounds(request.body);
-      const startedAt = performance.now();
-      const graph = await dependencies.analyzer.analyzeRepository({
-        repositoryPath: request.body.repositoryPath,
-        revision: request.body.revision,
-      });
-      await dependencies.graph.ingest(graph);
-      const mapping = dependencies.analyzer.mapUnifiedDiffToSymbols(
-        request.body.unifiedDiff,
-        graph.nodes,
-      );
-      const changedSymbolIds = mapping.changedSymbols.map(({ symbolId }) => symbolId);
-      const limit = contextLimit(request.body.contextTokenBudget);
-      const query = {
-        repositoryId: graph.repositoryId,
-        changedSymbolIds,
-        ...(request.body.maxDepth === undefined ? {} : { maxDepth: request.body.maxDepth }),
-        limit,
-      };
-      const [context, tests, stats] = await Promise.all([
-        dependencies.graph.contextObligations(query),
-        dependencies.graph.testObligations(query),
-        dependencies.graph.stats(graph.repositoryId),
-      ]);
-      const analysis: PatchAnalysis = {
-        analysisId: analysisId(graph.repositoryId, graph.revision, request.body.unifiedDiff),
-        repositoryId: graph.repositoryId,
-        revision: graph.revision,
-        changedSymbols: mapping.changedSymbols,
-        context,
-        tests,
-        unsupportedChanges: mapping.unsupportedChanges,
-        metrics: {
-          analyzedAt: new Date().toISOString(),
-          durationMs: elapsed(startedAt),
-          graphNodeCount: stats.nodeCount,
-          graphEdgeCount: stats.edgeCount,
-        },
-      };
-      return analysis;
-    },
+    analyzeRouteOptions,
+    analyzePatch,
+  );
+  app.post<{ Body: AnalyzePatchRequest }>(
+    "/patches/analyze",
+    analyzeRouteOptions,
+    analyzePatch,
   );
 
   app.post<{ Body: RepositoryGraph }>(
