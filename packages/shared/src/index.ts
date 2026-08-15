@@ -119,6 +119,20 @@ export interface AnalyzePatchRequest extends PatchInput {
   contextTokenBudget?: number;
 }
 
+/**
+ * Analyzes a patch against a repository graph that has already been
+ * ingested into the graph store, without re-reading or re-analyzing the
+ * repository from disk and without re-ingesting it. `revision` must match
+ * the revision the repository was ingested at.
+ */
+export interface AnalyzeIngestedPatchRequest {
+  repositoryId: string;
+  revision: string;
+  unifiedDiff: string;
+  maxDepth?: number;
+  contextTokenBudget?: number;
+}
+
 export interface HealthResponse {
   status: "ok" | "degraded";
   hydraDb: "connected" | "unavailable";

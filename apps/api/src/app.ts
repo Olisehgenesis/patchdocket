@@ -6,7 +6,9 @@ import {
   renderContextPackMarkdown,
 } from "@patchproof/context-pack";
 import type {
+  AnalyzeIngestedPatchRequest,
   AnalyzePatchRequest,
+  GraphNode,
   HealthResponse,
   IngestRepositoryRequest,
   IngestRepositoryResponse,
@@ -97,6 +99,45 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
     },
   );
 
+  const assembleAnalysis = async (input: {
+    repositoryId: string;
+    revision: string;
+    nodes: readonly GraphNode[];
+    unifiedDiff: string;
+    maxDepth?: number;
+    contextTokenBudget?: number;
+    startedAt: number;
+  }): Promise<PatchAnalysis> => {
+    const mapping = dependencies.analyzer.mapUnifiedDiffToSymbols(input.unifiedDiff, input.nodes);
+    const changedSymbolIds = mapping.changedSymbols.map(({ symbolId }) => symbolId);
+    const limit = contextLimit(input.contextTokenBudget);
+    const query = {
+      repositoryId: input.repositoryId,
+      changedSymbolIds,
+      ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }),
+      limit,
+    };
+    const context = await dependencies.graph.contextObligations(query);
+    const tests = await dependencies.graph.testObligations(query);
+    const stats = await dependencies.graph.stats(input.repositoryId);
+    const analysis: PatchAnalysis = {
+      analysisId: analysisId(input.repositoryId, input.revision, input.unifiedDiff),
+      repositoryId: input.repositoryId,
+      revision: input.revision,
+      changedSymbols: mapping.changedSymbols,
+      context,
+      tests,
+      unsupportedChanges: mapping.unsupportedChanges,
+      metrics: {
+        analyzedAt: new Date().toISOString(),
+        durationMs: elapsed(input.startedAt),
+        graphNodeCount: stats.nodeCount,
+        graphEdgeCount: stats.edgeCount,
+      },
+    };
+    return analysis;
+  };
+
   const analyzePatch = async (body: AnalyzePatchRequest): Promise<PatchAnalysis> => {
     validateAnalysisBounds(body);
     const startedAt = performance.now();
@@ -105,37 +146,57 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
       revision: body.revision,
     });
     await dependencies.graph.ingest(graph);
-    const mapping = dependencies.analyzer.mapUnifiedDiffToSymbols(
-      body.unifiedDiff,
-      graph.nodes,
-    );
-    const changedSymbolIds = mapping.changedSymbols.map(({ symbolId }) => symbolId);
-    const limit = contextLimit(body.contextTokenBudget);
-    const query = {
-      repositoryId: graph.repositoryId,
-      changedSymbolIds,
-      ...(body.maxDepth === undefined ? {} : { maxDepth: body.maxDepth }),
-      limit,
-    };
-    const context = await dependencies.graph.contextObligations(query);
-    const tests = await dependencies.graph.testObligations(query);
-    const stats = await dependencies.graph.stats(graph.repositoryId);
-    const analysis: PatchAnalysis = {
-      analysisId: analysisId(graph.repositoryId, graph.revision, body.unifiedDiff),
+    return assembleAnalysis({
       repositoryId: graph.repositoryId,
       revision: graph.revision,
-      changedSymbols: mapping.changedSymbols,
-      context,
-      tests,
-      unsupportedChanges: mapping.unsupportedChanges,
-      metrics: {
-        analyzedAt: new Date().toISOString(),
-        durationMs: elapsed(startedAt),
-        graphNodeCount: stats.nodeCount,
-        graphEdgeCount: stats.edgeCount,
-      },
-    };
-    return analysis;
+      nodes: graph.nodes,
+      unifiedDiff: body.unifiedDiff,
+      ...(body.maxDepth === undefined ? {} : { maxDepth: body.maxDepth }),
+      ...(body.contextTokenBudget === undefined
+        ? {}
+        : { contextTokenBudget: body.contextTokenBudget }),
+      startedAt,
+    });
+  };
+
+  /**
+   * Analyzes a patch against a repository graph that has already been
+   * ingested, without invoking the analyzer or re-ingesting: the repository
+   * is never re-read from disk. Validates that the ingested revision
+   * matches the requested revision before analyzing.
+   */
+  const analyzeIngestedPatch = async (
+    body: AnalyzeIngestedPatchRequest,
+  ): Promise<PatchAnalysis> => {
+    validateAnalysisBounds(body);
+    const startedAt = performance.now();
+    const snapshot = await dependencies.graph.repository(body.repositoryId);
+    if (snapshot === undefined) {
+      throw new RequestError(
+        404,
+        "REPOSITORY_NOT_INGESTED",
+        `Repository ${body.repositoryId} has not been ingested`,
+      );
+    }
+    if (snapshot.revision !== body.revision) {
+      throw new RequestError(
+        409,
+        "REVISION_MISMATCH",
+        `Repository ${body.repositoryId} is ingested at revision ${snapshot.revision}, not ${body.revision}`,
+        { ingestedRevision: snapshot.revision, requestedRevision: body.revision },
+      );
+    }
+    return assembleAnalysis({
+      repositoryId: body.repositoryId,
+      revision: snapshot.revision,
+      nodes: snapshot.nodes,
+      unifiedDiff: body.unifiedDiff,
+      ...(body.maxDepth === undefined ? {} : { maxDepth: body.maxDepth }),
+      ...(body.contextTokenBudget === undefined
+        ? {}
+        : { contextTokenBudget: body.contextTokenBudget }),
+      startedAt,
+    });
   };
 
   const analyzeRouteOptions = {
@@ -150,6 +211,12 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
     "/patches/analyze",
     analyzeRouteOptions,
     (request) => analyzePatch(request.body),
+  );
+
+  app.post<{ Body: AnalyzeIngestedPatchRequest }>(
+    "/v1/patches/analyze-ingested",
+    { schema: { body: analyzeIngestedRequestSchema } },
+    (request) => analyzeIngestedPatch(request.body),
   );
 
   app.post<{ Body: ContextPackRequest }>(
@@ -233,6 +300,19 @@ const analyzeRequestSchema = {
   },
 } as const;
 
+const analyzeIngestedRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["repositoryId", "revision", "unifiedDiff"],
+  properties: {
+    repositoryId: { type: "string", minLength: 1 },
+    revision: { type: "string", minLength: 1 },
+    unifiedDiff: { type: "string", minLength: 1 },
+    maxDepth: { type: "integer", minimum: 1, maximum: 8 },
+    contextTokenBudget: { type: "integer", minimum: 128, maximum: 100000 },
+  },
+} as const;
+
 const contextPackRequestSchema = {
   ...analyzeRequestSchema,
   properties: {
@@ -261,7 +341,10 @@ const repositoryParamsSchema = {
   properties: { repositoryId: { type: "string", minLength: 1 } },
 } as const;
 
-function validateAnalysisBounds(request: AnalyzePatchRequest): void {
+function validateAnalysisBounds(request: {
+  maxDepth?: number;
+  contextTokenBudget?: number;
+}): void {
   if (
     request.maxDepth !== undefined &&
     (!Number.isInteger(request.maxDepth) || request.maxDepth < 1 || request.maxDepth > 8)
