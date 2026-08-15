@@ -92,35 +92,22 @@ No source location disappears silently. `sourceLocations`, changed-symbol summar
 
 `PatchAnalysis` carries line locations rather than source-content hashes, so freshness detection is intentionally limited to missing files and invalid current line ranges. Callers that need content-level staleness should ensure the checkout matches `analysis.revision` before generation.
 
-## HTTP API wiring
+## HTTP API
 
-The API package should add `@patchproof/context-pack` as a workspace dependency and expose a route such as:
+`POST /v1/context-pack` accepts the patch-analysis request plus:
 
-```ts
-import {
-  buildContextPack,
-  renderContextPackJson,
-  renderContextPackMarkdown,
-} from "@patchproof/context-pack";
+- `format`: `json` (default) or `markdown`;
+- `maxCharacters`: 256-100,000;
+- `maxTokens`: 64-25,000.
 
-app.post("/v1/context-pack", async (request, reply) => {
-  const { analysis, repositoryPath, format, maxCharacters, maxTokens } =
-    request.body;
-  const pack = await buildContextPack(analysis, {
-    repositoryPath,
-    maxCharacters,
-    maxTokens,
-  });
+The server performs live analysis, persists and traverses the HydraDB graph, then
+builds the pack from the analyzed checkout. JSON responses use
+`application/json`; Markdown uses `text/markdown`. Both include an
+`ETag: "sha256-<packHash>"` header.
 
-  if (format === "markdown") {
-    return reply.type("text/markdown; charset=utf-8")
-      .send(renderContextPackMarkdown(pack));
-  }
-  return reply.type("application/json; charset=utf-8")
-    .send(renderContextPackJson(pack));
-});
-```
-
-The HTTP layer should reuse its existing repository-path authorization before calling the package, cap caller-supplied budgets, and avoid accepting an arbitrary host filesystem path from an untrusted client. The package still enforces path confinement for every source location, but selecting which repository roots a caller may inspect remains an API authorization responsibility.
+The local hackathon API accepts repository paths because it runs against a
+loopback-only development environment. A hosted deployment must authorize the
+selected repository root before analysis. Package-level source confinement
+protects individual reads but is not repository-selection authorization.
 
 For cache keys and ETags, use `pack.packHash` (for example, `ETag: "sha256-<packHash>"`). Return the rendered JSON string rather than serializing the object again when byte-stable responses are required.

@@ -14,10 +14,12 @@ PatchProof is a Hack Hydra 2026 project.
 ## Why a graph
 
 Code impact is relational, not merely similar text. PatchProof records symbols,
-files, entrypoints, configuration reads, and tests as nodes; calls, imports,
-dispatch, containment, coverage, and patch changes are typed edges. HydraDB is
-the durable retrieval engine for bounded reverse traversals from changed
-symbols. The returned paths are retained as evidence in the patch contract.
+types, files, entrypoints, configuration reads, and tests as nodes; calls,
+imports, inheritance, type references, startup/route registration, containment,
+coverage, and patch changes are typed edges. HydraDB is the durable retrieval
+engine for bounded reverse traversals from changed symbols. The returned paths
+are retained as evidence in the patch contract and can be rendered as a
+deterministic, budgeted context pack for an IDE assistant.
 
 This is meaningful HydraDB usage: ingestion and patch review are separate
 operations over a persistent graph, and impact is established by traversable
@@ -33,16 +35,21 @@ TypeScript repository --> deterministic analyzer --> HydraDB property graph
                                      evidence paths + test obligations
                                                    |
                                                    v
+                                      context pack --> IDE assistant
+                                            |
+                                            v
                                             API --> web review UI
 ```
 
 | Workspace | Responsibility |
 |---|---|
 | `packages/analyzer` | Repository facts, diff mapping, and conservative static edges |
+| `packages/context-pack` | Deterministic, source-confined IDE context packs |
 | `packages/hydradb` | Idempotent graph persistence and bounded impact queries |
-| `apps/api` | Ingestion, patch-analysis, demo, and health endpoints |
+| `apps/api` | Ingestion, patch-analysis, context-pack, demo, and health endpoints |
 | `apps/web` | Focused evidence and test-obligation review |
-| `evals` | Reproducible fixtures and quality measurements |
+| `evals` | Equal-budget retrieval comparisons and real-history measurements |
+| `benchmarks/real-world` | Pinned, independently verifiable Valibot patch corpus |
 | `infra` | HydraDB bootstrap and live write/read verification |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for system boundaries and
@@ -137,6 +144,17 @@ Do not use an unverified moving tag for a judged or reproduced run.
 
 The timed presentation is in [docs/DEMO.md](docs/DEMO.md).
 
+## IDE context packs
+
+`POST /v1/context-pack` runs the same live analysis and returns deterministic JSON
+or Markdown containing changed symbols, ranked snippets, owed test commands,
+complete graph evidence, unsupported changes, source-resolution status, and a
+stable SHA-256 ETag. Character and estimated-token budgets are independently
+bounded. The package also exposes the `patchproof-context-pack` CLI.
+
+See [docs/CONTEXT_PACK.md](docs/CONTEXT_PACK.md) for the API, CLI, deterministic
+hashing contract, and repository-confinement rules.
+
 ## Evaluation
 
 Run the checked-in test and evaluation surfaces:
@@ -148,14 +166,25 @@ npm run build
 npm run evaluate -w @patchproof/evals
 ```
 
-The evaluator defaults to the immutable `fixtures/checkout-webhook-service`
-corpus and writes JSON plus Markdown reports under `evals/reports/`. It measures
-affected context/file/symbol recall at budget, owed-test precision and recall,
-disconnected-hit rate, context size, and measured retrieval/scoring latency.
-The included lexical baseline reports evidence-path validity as unavailable;
-do not present that baseline as graph retrieval. Report only output from the
-current run. This README intentionally makes no unmeasured latency, throughput,
-language-compatibility, or correctness claims.
+The controlled 12-scenario comparison gives every method 2,000 characters, 500
+estimated tokens, and three tests. With the current analyzer, graph retrieval
+beats lexical file/symbol recall (**63.9% / 65.3%** versus **61.1% / 62.5%**),
+returns **170/170 valid evidence paths**, and reduces disconnected hits from
+**12.5% to 0%**. Hybrid retains the graph result while raising test recall from
+**70.8% to 75.0%**; lexical reaches **93.1%** test recall but only **50.0%**
+precision and has no evidence paths.
+
+The separate real-world run analyzes seven exact historical Valibot revisions:
+four accepted fixes and three documentation/CI negative controls. Graph and
+hybrid retain **75% affected-file recall** and produce **0% negative-control
+false positives**; lexical also reaches **75% recall** but retrieves code and
+tests for **100%** of negative controls. Acquisition pins full Git SHAs and the
+MIT license digest and is reproducible offline after the first fetch.
+
+Reports are committed under `evals/reports/`. Methodology and caveats are in
+[docs/EVALUATION.md](docs/EVALUATION.md), and corpus provenance is in
+[docs/REAL_WORLD_BENCHMARK.md](docs/REAL_WORLD_BENCHMARK.md). This README makes
+no unmeasured throughput, language-compatibility, or correctness claims.
 
 ## Exact teardown
 

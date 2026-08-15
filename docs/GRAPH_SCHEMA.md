@@ -15,7 +15,7 @@ metadata stores analyzer facts without changing graph identity.
 |---|---|
 | `repository` | Revision-scoped graph root |
 | `file` | Source-file containment and import target |
-| `symbol` | Function, class, method, or other changed/called declaration |
+| `symbol` | Function, class, method, type alias, enum, or other declaration |
 | `entrypoint` | Externally reachable application boundary |
 | `config` | Environment or configuration value read by code |
 | `test` | Test file or runnable test target |
@@ -31,8 +31,12 @@ optional source evidence.
 | `CONTAINS`, `DECLARES` | Repository/file ownership and declarations |
 | `CALLS`, `IMPORTS` | Static execution and module dependencies |
 | `IMPLEMENTS` | Interface or contract realization |
+| `EXTENDS` | Class or interface inheritance |
+| `REFERENCES_TYPE` | Resolved local, imported, or static-import type use |
 | `READS_CONFIG` | Runtime behavior controlled by configuration |
 | `DISPATCHES_TO` | Framework or routing boundary to implementation |
+| `STARTS_WITH` | Entrypoint to statically resolved startup invocation |
+| `REGISTERS` | Startup or route owner registration |
 | `COVERS` | Test-to-code evidence |
 | `MODIFIES` | Patch-to-symbol mapping |
 
@@ -44,10 +48,11 @@ into a fact.
 ## Query shape
 
 Analysis starts at each symbol reached by `(:patch)-[:MODIFIES]->(:symbol)`.
-It follows incoming dependency edges such as `CALLS`, `IMPORTS`, and
-`DISPATCHES_TO` to find affected callers and entrypoints, and follows incoming
-`COVERS` edges to find tests. Traversals have a caller-provided maximum depth
-and server-side result limit.
+It follows incoming dependency edges such as `CALLS`, `IMPORTS`,
+`REFERENCES_TYPE`, `EXTENDS`, `DISPATCHES_TO`, `STARTS_WITH`, and `REGISTERS` to
+find affected callers, types, and entrypoints, and follows incoming `COVERS`
+edges to find tests. Traversals have a caller-provided maximum depth and
+server-side result limit.
 
 Conceptually:
 

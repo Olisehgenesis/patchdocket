@@ -23,9 +23,10 @@ must inspect and tests the patch must pass.
 
 Ingest the demo repository. Point out the resulting counts, then show that
 PatchProof records source-backed files, symbols, entrypoints, configuration
-reads, and tests as graph nodes. Calls, imports, containment, dispatch, and test
-coverage become typed edges. Emphasize that HydraDB is the queryable retrieval
-layer, not a decorative graph view.
+reads, types, and tests as graph nodes. Calls, imports, inheritance, type
+references, startup/route registration, configuration, and test coverage become
+typed edges. Emphasize that HydraDB is the queryable retrieval layer, not a
+decorative graph view.
 
 ## 1:05-2:10 - analyze the patch
 
@@ -40,6 +41,10 @@ Submit the bundled diff. Walk through:
 Open one obligation and read its path aloud: changed symbol, reverse caller,
 entrypoint or test. Change the traversal depth once to demonstrate that the
 result is a bounded graph query, not a hard-coded list.
+
+Then call `POST /v1/context-pack` for the same patch and show its stable ETag,
+budgeted snippets, runnable tests, and exact evidence paths. This is the artifact
+an IDE assistant consumes instead of an unstructured list of similar files.
 
 ## 2:10-2:40 - prove persistence and health
 
@@ -57,7 +62,10 @@ HydraDB.
 
 ## 2:40-3:00 - evaluation and close
 
-Show the checked-in evaluation command and its measured output. Describe only
-the metrics actually produced by that run. Close with: PatchProof does not
-claim to prove a patch correct; it makes the static evidence and uncertainty
-inspectable, reproducible, and difficult for an AI reviewer to skip.
+Show both checked-in reports. On the controlled suite, graph beats lexical
+file/symbol recall while eliminating disconnected hits. On seven real Valibot
+patches, graph and hybrid return no code for all three documentation/CI negative
+controls, while lexical returns false-positive code and tests for all three.
+Close with: PatchProof does not claim to prove a patch correct; it makes the
+static evidence and uncertainty inspectable, reproducible, and difficult for an
+AI reviewer to skip.

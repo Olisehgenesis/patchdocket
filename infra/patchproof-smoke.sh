@@ -4,7 +4,9 @@ set -euo pipefail
 API_URL="${PATCHPROOF_API_URL:-http://127.0.0.1:3001}"
 request_file="$(mktemp)"
 response_file="$(mktemp)"
-trap 'rm -f "$request_file" "$response_file"' EXIT
+pack_file="$(mktemp)"
+pack_headers="$(mktemp)"
+trap 'rm -f "$request_file" "$response_file" "$pack_file" "$pack_headers"' EXIT
 
 node >"$request_file" <<'NODE'
 const request = {
@@ -22,6 +24,31 @@ const request = {
   ].join("\n"),
 };
 process.stdout.write(JSON.stringify(request));
+NODE
+
+curl --fail-with-body --silent --show-error \
+  "$API_URL/v1/context-pack" \
+  -H "Content-Type: application/json" \
+  --dump-header "$pack_headers" \
+  --data-binary "@$request_file" >"$pack_file"
+
+node - "$pack_file" "$pack_headers" <<'NODE'
+const fs = require("node:fs");
+const pack = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const headers = fs.readFileSync(process.argv[3], "utf8");
+if (!/^[a-f0-9]{64}$/.test(pack.packHash ?? "")) {
+  throw new Error("context-pack hash is missing");
+}
+if (!headers.toLowerCase().includes(`etag: "sha256-${pack.packHash}"`)) {
+  throw new Error("context-pack ETag does not match its hash");
+}
+if (!pack.changedSymbols?.length) throw new Error("context pack has no changed symbols");
+if (!pack.snippets?.length) throw new Error("context pack has no source snippets");
+if (!pack.evidencePaths?.length) throw new Error("context pack has no evidence paths");
+console.log(
+  `PatchProof context pack passed: ${pack.snippets.length} snippets, `
+  + `${pack.evidencePaths.length} evidence paths, hash ${pack.packHash.slice(0, 12)}...`,
+);
 NODE
 
 curl --fail-with-body --silent --show-error \
