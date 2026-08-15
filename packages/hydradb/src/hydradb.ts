@@ -38,6 +38,10 @@ const EDGE_KINDS = [
   "DISPATCHES_TO",
   "COVERS",
   "MODIFIES",
+  "EXTENDS",
+  "REFERENCES_TYPE",
+  "STARTS_WITH",
+  "REGISTERS",
 ] as const satisfies readonly EdgeKind[];
 
 export interface HydraDbConfig {
