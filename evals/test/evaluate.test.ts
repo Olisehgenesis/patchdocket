@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 import { indexFixture, loadScenarios } from "../src/corpus.js";
-import { evaluate } from "../src/evaluate.js";
-import { toJson, toMarkdown } from "../src/report.js";
+import { analyzeComparisonInput, evaluate, evaluateComparison } from "../src/evaluate.js";
+import { comparisonToMarkdown, toJson, toMarkdown } from "../src/report.js";
 
 const fixtureRoot = path.resolve(
   import.meta.dirname,
@@ -49,4 +49,72 @@ test("keeps scenario and retrieval ordering stable", async () => {
     corpus.slice().reverse(),
     options
   ));
+});
+
+test("proves analyzer-backed graph traversal and exposes unsupported diffs", async () => {
+  const [corpus, scenarios] = await Promise.all([
+    indexFixture(fixtureRoot),
+    loadScenarios(path.join(fixtureRoot, "scenarios/scenarios.json"))
+  ]);
+  const input = await analyzeComparisonInput(fixtureRoot, scenarios, corpus, "test-revision");
+  let time = 0;
+  const report = await evaluateComparison(input, {
+    contextCharacterBudget: 4000,
+    contextTokenBudget: 1000,
+    maxTests: 3,
+    graphMaxDepth: 4,
+    now: () => ++time
+  });
+  assert.equal(report.evaluator.graphNodeCount, input.graph.nodes.length);
+  assert.ok(report.evaluator.graphNodeCount > corpus.length);
+  assert.ok(report.evaluator.graphEdgeCount > 0);
+  assert.deepEqual(report.methods.map((method) => method.method), [
+    "lexical-bm25",
+    "direct-reference",
+    "graph",
+    "graph-no-test-edges"
+  ]);
+  const graph = report.methods.find((method) => method.method === "graph");
+  const direct = report.methods.find((method) => method.method === "direct-reference");
+  const ablation = report.methods.find((method) => method.method === "graph-no-test-edges");
+  assert.ok(graph);
+  assert.ok(direct);
+  assert.ok(ablation);
+  assert.ok(graph.scenarios.filter((scenario) => scenario.graphExecuted).length >= 11);
+  const unsupported = graph.scenarios.find((scenario) => !scenario.graphExecuted);
+  assert.equal(unsupported?.id, "coupon-percentage");
+  assert.equal(unsupported.changedSymbolCount, 0);
+  assert.ok(unsupported.unsupportedChangeCount > 0);
+  assert.ok(graph.aggregate.pathValidity.claimedPaths > 0);
+  assert.equal(graph.aggregate.pathValidity.invalidPaths, 0);
+  assert.ok(graph.aggregate.pathValidity.validPaths > direct.aggregate.pathValidity.validPaths);
+  assert.equal(ablation.aggregate.owedTestRecall, 0);
+  assert.ok(graph.aggregate.owedTestRecall > ablation.aggregate.owedTestRecall);
+  assert.ok(report.methods.every((method) =>
+    method.scenarios.every((scenario) =>
+      scenario.characters <= 4000 && scenario.tokens <= 1000)));
+  assert.match(comparisonToMarkdown(report), /Metrics are reported without asserting/);
+  assert.equal(toJson(report), toJson(report));
+});
+
+test("comparison is deterministic under reordered inputs with an injected clock", async () => {
+  const [corpus, scenarios] = await Promise.all([
+    indexFixture(fixtureRoot),
+    loadScenarios(path.join(fixtureRoot, "scenarios/scenarios.json"))
+  ]);
+  const input = await analyzeComparisonInput(fixtureRoot, scenarios, corpus, "stable");
+  const options = {
+    contextCharacterBudget: 3000,
+    contextTokenBudget: 750,
+    maxTests: 2,
+    graphMaxDepth: 4,
+    now: () => 0
+  };
+  const first = await evaluateComparison(input, options);
+  const second = await evaluateComparison({
+    ...input,
+    scenarios: scenarios.slice().reverse(),
+    corpus: corpus.slice().reverse()
+  }, options);
+  assert.deepEqual(first, second);
 });

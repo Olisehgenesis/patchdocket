@@ -11,6 +11,11 @@
     "test": "npm run build && node --test dist/test/*.test.js",
     "evaluate": "npm run build && node dist/src/cli.js"
   },
+  "dependencies": {
+    "@patchproof/analyzer": "0.1.0",
+    "@patchproof/hydradb": "0.1.0",
+    "@patchproof/shared": "0.1.0"
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.9.2"

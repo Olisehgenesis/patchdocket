@@ -1,3 +1,5 @@
+import type { EvidencePath, RepositoryGraph } from "@patchproof/shared";
+
 export interface ScenarioGroundTruth {
   affectedFiles: string[];
   affectedSymbols: string[];
@@ -33,14 +35,24 @@ export interface RetrievalResult {
   tests: RetrievalItem[];
   characters: number;
   tokens: number;
+  evidencePaths?: EvidencePath[];
+  graphExecuted?: boolean;
+  changedSymbolCount?: number;
+  unsupportedChangeCount?: number;
 }
 
+export type MethodName =
+  | "lexical-bm25"
+  | "direct-reference"
+  | "graph"
+  | "graph-no-test-edges";
+
 export interface PathValidityMetric {
-  status: "unavailable";
+  status: "available" | "unavailable";
   claimedPaths: number;
   validPaths: number;
   invalidPaths: number;
-  reason: string;
+  reason?: string;
 }
 
 export interface ScenarioMetrics {
@@ -58,6 +70,9 @@ export interface ScenarioMetrics {
   tokens: number;
   latencyMs: number;
   pathValidity: PathValidityMetric;
+  graphExecuted: boolean;
+  changedSymbolCount: number;
+  unsupportedChangeCount: number;
 }
 
 export interface AggregateMetrics {
@@ -71,6 +86,28 @@ export interface AggregateMetrics {
   characters: number;
   tokens: number;
   latencyMs: number;
+  pathValidity: PathValidityMetric;
+}
+
+export interface MethodReport {
+  method: MethodName;
+  aggregate: AggregateMetrics;
+  scenarios: ScenarioMetrics[];
+}
+
+export interface ComparisonReport {
+  schemaVersion: "2.0";
+  evaluator: {
+    name: "patchproof-retrieval-comparison";
+    contextCharacterBudget: number;
+    contextTokenBudget: number;
+    maxTests: number;
+    graphMaxDepth: number;
+    analyzerRevision: string;
+    graphNodeCount: number;
+    graphEdgeCount: number;
+  };
+  methods: MethodReport[];
 }
 
 export interface EvaluationReport {
@@ -86,6 +123,16 @@ export interface EvaluationReport {
 
 export interface EvaluationOptions {
   contextCharacterBudget: number;
+  contextTokenBudget?: number;
   maxTests: number;
+  graphMaxDepth?: number;
   now?: () => number;
+}
+
+export interface ComparisonInput {
+  fixtureRoot: string;
+  scenarios: PatchScenario[];
+  corpus: IndexedFile[];
+  graph: RepositoryGraph;
+  revision: string;
 }

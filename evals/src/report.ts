@@ -1,11 +1,47 @@
-import type { EvaluationReport } from "./types.js";
+import type { ComparisonReport, EvaluationReport, MethodReport } from "./types.js";
 
 function percent(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-export function toJson(report: EvaluationReport): string {
+export function toJson(report: EvaluationReport | ComparisonReport): string {
   return `${JSON.stringify(report, null, 2)}\n`;
+}
+
+function methodRow(report: MethodReport): string {
+  const metric = report.aggregate;
+  const pathValidity = metric.pathValidity.status === "available"
+    ? `${metric.pathValidity.validPaths}/${metric.pathValidity.claimedPaths}`
+    : "n/a";
+  return `| ${report.method} | ${percent(metric.affectedFileRecallAtBudget)} | ` +
+    `${percent(metric.affectedSymbolRecallAtBudget)} | ${percent(metric.owedTestPrecision)} | ` +
+    `${percent(metric.owedTestRecall)} | ${percent(metric.disconnectedHitRate)} | ` +
+    `${metric.characters} | ${metric.tokens} | ${pathValidity} | ${metric.latencyMs.toFixed(3)} |`;
+}
+
+export function comparisonToMarkdown(report: ComparisonReport): string {
+  return [
+    "# PatchProof retrieval comparison",
+    "",
+    `All methods use the same **${report.evaluator.contextCharacterBudget}-character** and ` +
+      `**${report.evaluator.contextTokenBudget}-token** context caps, with at most ` +
+      `**${report.evaluator.maxTests} tests**. Graph traversal depth is ` +
+      `**${report.evaluator.graphMaxDepth}**; direct-reference traversal is fixed at depth 1.`,
+    "",
+    `Analyzer output: **${report.evaluator.graphNodeCount} nodes**, ` +
+      `**${report.evaluator.graphEdgeCount} edges** at revision \`${report.evaluator.analyzerRevision}\`.`,
+    "",
+    "| Method | File recall | Symbol recall | Test precision | Test recall | Disconnected hits ↓ | Characters | Tokens | Valid paths | Latency ms |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ...report.methods.map(methodRow),
+    "",
+    "The ablation removes all edges originating at test nodes, isolating test-coverage evidence. " +
+      "Metrics are reported without asserting that graph retrieval wins every measure.",
+    "",
+    "A scenario with zero claimed paths indicates that its diff could not seed a traversable analyzer symbol; " +
+      "the JSON report exposes `changedSymbolCount`, `unsupportedChangeCount`, and `graphExecuted` per scenario.",
+    "",
+  ].join("\n");
 }
 
 export function toMarkdown(report: EvaluationReport): string {
@@ -36,7 +72,5 @@ export function toMarkdown(report: EvaluationReport): string {
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...rows,
     "",
-    "> Path validity: unavailable for this baseline because lexical retrieval makes no evidence-path claims.",
-    ""
   ].join("\n");
 }

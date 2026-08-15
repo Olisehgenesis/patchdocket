@@ -1,8 +1,9 @@
 # PatchProof evaluations
 
-This package evaluates patch-context and owed-test retrieval against the immutable
-checkout/webhook fixture. The included baseline is intentionally lexical: it
-provides a reproducible floor for graph-based PatchProof implementations.
+This package compares patch-context and owed-test retrieval against the immutable
+checkout/webhook fixture. It runs the production deterministic analyzer and
+production in-memory HydraDB traversal alongside lexical and direct-reference
+baselines; no live HydraDB service is required.
 
 ## Commands
 
@@ -15,13 +16,14 @@ npm run evaluate
 ```
 
 The evaluator defaults to `../fixtures/checkout-webhook-service`, a 2,000-character
-context budget, three predicted tests, and writes JSON plus Markdown to
-`evals/reports/`. Override these with `--fixture`, `--scenarios`, `--output`,
-`--budget`, and `--max-tests`.
+and 500-token context budget, three predicted tests, and writes
+`retrieval-comparison.json` plus `retrieval-comparison.md` to `evals/reports/`.
+Override these with `--fixture`, `--scenarios`, `--output`, `--budget`,
+`--token-budget`, and `--max-tests`.
 
 ## Metrics contract
 
-Reports use schema version `1.0`. Scenario ordering and tie-breaking are
+Comparison reports use schema version `2.0`. Scenario ordering and tie-breaking are
 lexicographic. Given a report object (including its measured latency), JSON and
 Markdown serialization are byte-deterministic.
 
@@ -35,7 +37,25 @@ Markdown serialization are byte-deterministic.
 | `disconnectedHitRate` | Explicit negative files retrieved as context or tests divided by all explicit negatives; lower is better. |
 | `characters` / `tokens` | Exact UTF-16 string length and lexical token count for selected context. |
 | `latencyMs` | Wall-clock retrieval and scoring latency; aggregate latency is the sum. |
-| `pathValidity` | Placeholder contract for evidence-path scoring. The lexical baseline reports `unavailable` and claims zero paths. |
+| `pathValidity` | Graph paths whose node sequence and edge endpoints exist in analyzer output. Non-graph methods report `unavailable`. |
 
 Precision and recall for an empty expected or predicted set use a value of `1`.
 Aggregate quality metrics are unweighted macro averages across scenarios.
+
+## Compared methods
+
+| Method | Definition |
+| --- | --- |
+| `lexical-bm25` | Deterministic BM25-style term frequency/inverse document frequency ranking. |
+| `direct-reference` | Analyzer graph traversal over incoming references at depth 1. |
+| `graph` | In-memory HydraDB traversal over incoming references at depth 4. |
+| `graph-no-test-edges` | Graph ablation with test-origin coverage edges removed. |
+
+All methods receive identical character/token caps. Changed files are admitted
+first for graph methods; remaining context follows graph evidence scores. The
+reports retain losing metrics rather than filtering or rewriting them.
+
+The JSON includes `changedSymbolCount`, `unsupportedChangeCount`, and
+`graphExecuted` for every scenario. `graphExecuted` is true only when traversal
+returns at least one analyzer-backed evidence path. This makes unsupported diffs,
+such as changes to declarations the analyzer does not model, explicit.

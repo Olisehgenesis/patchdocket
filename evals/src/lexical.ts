@@ -66,7 +66,8 @@ export function retrieveLexically(
   scenario: PatchScenario,
   corpus: IndexedFile[],
   contextCharacterBudget: number,
-  maxTests: number
+  maxTests: number,
+  contextTokenBudget = Number.POSITIVE_INFINITY
 ): RetrievalResult {
   const terms = queryTerms(scenario.diff);
   const changed = changedPaths(scenario.diff);
@@ -77,7 +78,11 @@ export function retrieveLexically(
   let characters = 0;
   let tokens = 0;
   for (const item of rankedContext) {
-    if (item.score <= 0 || characters + item.characters > contextCharacterBudget) {
+    if (
+      item.score <= 0 ||
+      characters + item.characters > contextCharacterBudget ||
+      tokens + item.tokens > contextTokenBudget
+    ) {
       continue;
     }
     context.push(item);

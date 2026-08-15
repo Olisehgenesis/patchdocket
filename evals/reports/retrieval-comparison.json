@@ -1,0 +1,1497 @@
+{
+  "schemaVersion": "2.0",
+  "evaluator": {
+    "name": "patchproof-retrieval-comparison",
+    "contextCharacterBudget": 2000,
+    "contextTokenBudget": 500,
+    "maxTests": 3,
+    "graphMaxDepth": 4,
+    "analyzerRevision": "checkout-webhook-fixture",
+    "graphNodeCount": 61,
+    "graphEdgeCount": 133
+  },
+  "methods": [
+    {
+      "method": "lexical-bm25",
+      "aggregate": {
+        "scenarioCount": 12,
+        "affectedContextRecallAtBudget": 0.619445,
+        "affectedFileRecallAtBudget": 0.611111,
+        "affectedSymbolRecallAtBudget": 0.625,
+        "owedTestPrecision": 0.5,
+        "owedTestRecall": 0.930556,
+        "disconnectedHitRate": 0.125,
+        "characters": 23031,
+        "tokens": 2815,
+        "latencyMs": 4.090417,
+        "pathValidity": {
+          "status": "unavailable",
+          "claimedPaths": 0,
+          "validPaths": 0,
+          "invalidPaths": 0,
+          "reason": "This method makes no graph evidence-path claims."
+        }
+      },
+      "scenarios": [
+        {
+          "id": "application-payment-url",
+          "title": "Normalize payment API URL during application wiring",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 0.666667,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/server/app.ts",
+            "src/config.ts",
+            "src/domain/types.ts"
+          ],
+          "retrievedTests": [
+            "tests/checkout.test.ts",
+            "tests/webhook.test.ts",
+            "tests/config.test.ts"
+          ],
+          "characters": 1914,
+          "tokens": 240,
+          "latencyMs": 0.743292,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "checkout-response-status",
+          "title": "Return accepted for asynchronous checkout",
+          "affectedContextRecallAtBudget": 1,
+          "affectedFileRecallAtBudget": 1,
+          "affectedSymbolRecallAtBudget": 1,
+          "owedTestPrecision": 0.333333,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/server/routes.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/routes.test.ts",
+            "tests/checkout.test.ts",
+            "tests/webhook.test.ts"
+          ],
+          "characters": 1582,
+          "tokens": 193,
+          "latencyMs": 0.38275,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "constant-time-signature",
+          "title": "Reject non-hex signatures before comparison",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.666667,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0.5,
+          "retrievedContextFiles": [
+            "src/webhooks/signature.ts",
+            "src/webhooks/handler.ts",
+            "src/checkout/repository.ts"
+          ],
+          "retrievedTests": [
+            "tests/webhook.test.ts",
+            "tests/signature.test.ts",
+            "tests/checkout.test.ts"
+          ],
+          "characters": 1996,
+          "tokens": 241,
+          "latencyMs": 0.377208,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "coupon-percentage",
+          "title": "Add a coupon percentage",
+          "affectedContextRecallAtBudget": 0.6,
+          "affectedFileRecallAtBudget": 0.5,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.666667,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0.5,
+          "retrievedContextFiles": [
+            "src/checkout/pricing.ts",
+            "src/checkout/repository.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/checkout.test.ts",
+            "tests/webhook.test.ts",
+            "tests/pricing.test.ts"
+          ],
+          "characters": 1984,
+          "tokens": 249,
+          "latencyMs": 0.304541,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "event-type-expansion",
+          "title": "Add a refunded payment event",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.333333,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/domain/types.ts",
+            "src/webhooks/handler.ts",
+            "src/checkout/repository.ts"
+          ],
+          "retrievedTests": [
+            "tests/webhook.test.ts",
+            "tests/checkout.test.ts",
+            "tests/routes.test.ts"
+          ],
+          "characters": 1990,
+          "tokens": 239,
+          "latencyMs": 0.301334,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "failed-payment-status",
+          "title": "Treat failed payments as retryable",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.333333,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/webhooks/handler.ts",
+            "src/server/routes.ts"
+          ],
+          "retrievedTests": [
+            "tests/webhook.test.ts",
+            "tests/routes.test.ts",
+            "tests/checkout.test.ts"
+          ],
+          "characters": 1841,
+          "tokens": 216,
+          "latencyMs": 0.28175,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "maximum-checkout-config",
+          "title": "Rename maximum checkout configuration",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.666667,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/config.ts",
+            "src/server/app.ts",
+            "src/domain/types.ts"
+          ],
+          "retrievedTests": [
+            "tests/checkout.test.ts",
+            "tests/config.test.ts",
+            "tests/webhook.test.ts"
+          ],
+          "characters": 1914,
+          "tokens": 240,
+          "latencyMs": 0.28925,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "payment-auth-header",
+          "title": "Change payment provider authentication header",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.333333,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0.5,
+          "retrievedContextFiles": [
+            "src/payments/client.ts",
+            "src/server/app.ts",
+            "src/domain/types.ts"
+          ],
+          "retrievedTests": [
+            "tests/checkout.test.ts",
+            "tests/webhook.test.ts",
+            "tests/routes.test.ts"
+          ],
+          "characters": 1957,
+          "tokens": 235,
+          "latencyMs": 0.269792,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "payment-failure-message",
+          "title": "Include response body in payment errors",
+          "affectedContextRecallAtBudget": 0.5,
+          "affectedFileRecallAtBudget": 0.5,
+          "affectedSymbolRecallAtBudget": 0.5,
+          "owedTestPrecision": 0.333333,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/payments/client.ts",
+            "src/server/app.ts",
+            "src/domain/types.ts"
+          ],
+          "retrievedTests": [
+            "tests/checkout.test.ts",
+            "tests/webhook.test.ts",
+            "tests/routes.test.ts"
+          ],
+          "characters": 1957,
+          "tokens": 235,
+          "latencyMs": 0.305834,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "pricing-rounding",
+          "title": "Change tax rounding behavior",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 0.666667,
+          "owedTestRecall": 0.666667,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/pricing.ts",
+            "src/config.ts",
+            "src/domain/types.ts"
+          ],
+          "retrievedTests": [
+            "tests/checkout.test.ts",
+            "tests/pricing.test.ts",
+            "tests/config.test.ts"
+          ],
+          "characters": 1986,
+          "tokens": 246,
+          "latencyMs": 0.27475,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "repository-missing-record",
+          "title": "Ignore duplicate events for deleted checkouts",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.666667,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/repository.ts",
+            "src/webhooks/handler.ts",
+            "src/domain/types.ts"
+          ],
+          "retrievedTests": [
+            "tests/webhook.test.ts",
+            "tests/checkout.test.ts",
+            "tests/routes.test.ts"
+          ],
+          "characters": 1990,
+          "tokens": 239,
+          "latencyMs": 0.28875,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "webhook-secret-config",
+          "title": "Read a rotated webhook secret",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.333333,
+          "owedTestRecall": 0.5,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/config.ts",
+            "src/server/app.ts",
+            "src/webhooks/signature.ts"
+          ],
+          "retrievedTests": [
+            "tests/checkout.test.ts",
+            "tests/config.test.ts",
+            "tests/signature.test.ts"
+          ],
+          "characters": 1920,
+          "tokens": 242,
+          "latencyMs": 0.271166,
+          "pathValidity": {
+            "status": "unavailable",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0,
+            "reason": "This retrieval method makes no graph evidence-path claims."
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 0
+        }
+      ]
+    },
+    {
+      "method": "direct-reference",
+      "aggregate": {
+        "scenarioCount": 12,
+        "affectedContextRecallAtBudget": 0.494444,
+        "affectedFileRecallAtBudget": 0.486111,
+        "affectedSymbolRecallAtBudget": 0.5,
+        "owedTestPrecision": 1,
+        "owedTestRecall": 0.236111,
+        "disconnectedHitRate": 0,
+        "characters": 11846,
+        "tokens": 1435,
+        "latencyMs": 7.787541,
+        "pathValidity": {
+          "status": "available",
+          "claimedPaths": 32,
+          "validPaths": 32,
+          "invalidPaths": 0
+        }
+      },
+      "scenarios": [
+        {
+          "id": "application-payment-url",
+          "title": "Normalize payment API URL during application wiring",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 679,
+          "tokens": 88,
+          "latencyMs": 1.319375,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 1,
+            "validPaths": 1,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "checkout-response-status",
+          "title": "Return accepted for asynchronous checkout",
+          "affectedContextRecallAtBudget": 0.5,
+          "affectedFileRecallAtBudget": 0.5,
+          "affectedSymbolRecallAtBudget": 0.5,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/server/routes.ts"
+          ],
+          "retrievedTests": [
+            "tests/routes.test.ts"
+          ],
+          "characters": 903,
+          "tokens": 105,
+          "latencyMs": 0.567875,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 3,
+            "validPaths": 3,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "constant-time-signature",
+          "title": "Reject non-hex signatures before comparison",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0.5,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/webhooks/signature.ts",
+            "src/webhooks/handler.ts"
+          ],
+          "retrievedTests": [
+            "tests/signature.test.ts"
+          ],
+          "characters": 1442,
+          "tokens": 174,
+          "latencyMs": 0.493791,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 4,
+            "validPaths": 4,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "coupon-percentage",
+          "title": "Add a coupon percentage",
+          "affectedContextRecallAtBudget": 0.6,
+          "affectedFileRecallAtBudget": 0.5,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/pricing.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 751,
+          "tokens": 94,
+          "latencyMs": 0.362417,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 2
+        },
+        {
+          "id": "event-type-expansion",
+          "title": "Add a refunded payment event",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/domain/types.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 498,
+          "tokens": 61,
+          "latencyMs": 1.958041,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 1,
+            "validPaths": 1,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "failed-payment-status",
+          "title": "Treat failed payments as retryable",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/webhooks/handler.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 938,
+          "tokens": 111,
+          "latencyMs": 0.443917,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 3,
+            "validPaths": 3,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "maximum-checkout-config",
+          "title": "Rename maximum checkout configuration",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0.5,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/config.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/config.test.ts"
+          ],
+          "characters": 1416,
+          "tokens": 179,
+          "latencyMs": 0.456542,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 4,
+            "validPaths": 4,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "payment-auth-header",
+          "title": "Change payment provider authentication header",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/payments/client.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 780,
+          "tokens": 86,
+          "latencyMs": 0.4845,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 3,
+            "validPaths": 3,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "payment-failure-message",
+          "title": "Include response body in payment errors",
+          "affectedContextRecallAtBudget": 0.5,
+          "affectedFileRecallAtBudget": 0.5,
+          "affectedSymbolRecallAtBudget": 0.5,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/payments/client.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 780,
+          "tokens": 86,
+          "latencyMs": 0.4985,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 3,
+            "validPaths": 3,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "pricing-rounding",
+          "title": "Change tax rounding behavior",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0.333333,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/pricing.ts"
+          ],
+          "retrievedTests": [
+            "tests/pricing.test.ts"
+          ],
+          "characters": 751,
+          "tokens": 94,
+          "latencyMs": 0.415,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 3,
+            "validPaths": 3,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "repository-missing-record",
+          "title": "Ignore duplicate events for deleted checkouts",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/repository.ts",
+            "src/webhooks/handler.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1492,
+          "tokens": 178,
+          "latencyMs": 0.395542,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 3,
+            "validPaths": 3,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "webhook-secret-config",
+          "title": "Read a rotated webhook secret",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0.5,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/config.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/config.test.ts"
+          ],
+          "characters": 1416,
+          "tokens": 179,
+          "latencyMs": 0.392041,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 4,
+            "validPaths": 4,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        }
+      ]
+    },
+    {
+      "method": "graph",
+      "aggregate": {
+        "scenarioCount": 12,
+        "affectedContextRecallAtBudget": 0.591667,
+        "affectedFileRecallAtBudget": 0.583333,
+        "affectedSymbolRecallAtBudget": 0.597222,
+        "owedTestPrecision": 0.916667,
+        "owedTestRecall": 0.625,
+        "disconnectedHitRate": 0,
+        "characters": 16770,
+        "tokens": 2053,
+        "latencyMs": 8.282917,
+        "pathValidity": {
+          "status": "available",
+          "claimedPaths": 151,
+          "validPaths": 151,
+          "invalidPaths": 0
+        }
+      },
+      "scenarios": [
+        {
+          "id": "application-payment-url",
+          "title": "Normalize payment API URL during application wiring",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 679,
+          "tokens": 88,
+          "latencyMs": 0.396625,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 2,
+            "validPaths": 2,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "checkout-response-status",
+          "title": "Return accepted for asynchronous checkout",
+          "affectedContextRecallAtBudget": 1,
+          "affectedFileRecallAtBudget": 1,
+          "affectedSymbolRecallAtBudget": 1,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/server/routes.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/routes.test.ts"
+          ],
+          "characters": 1582,
+          "tokens": 193,
+          "latencyMs": 0.545625,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 9,
+            "validPaths": 9,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "constant-time-signature",
+          "title": "Reject non-hex signatures before comparison",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/webhooks/signature.ts",
+            "src/webhooks/handler.ts"
+          ],
+          "retrievedTests": [
+            "tests/signature.test.ts",
+            "tests/webhook.test.ts"
+          ],
+          "characters": 1442,
+          "tokens": 174,
+          "latencyMs": 0.8115,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 13,
+            "validPaths": 13,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "coupon-percentage",
+          "title": "Add a coupon percentage",
+          "affectedContextRecallAtBudget": 0.6,
+          "affectedFileRecallAtBudget": 0.5,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/pricing.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 751,
+          "tokens": 94,
+          "latencyMs": 0.281334,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 2
+        },
+        {
+          "id": "event-type-expansion",
+          "title": "Add a refunded payment event",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/domain/types.ts",
+            "src/checkout/pricing.ts",
+            "src/checkout/repository.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1803,
+          "tokens": 222,
+          "latencyMs": 0.810917,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 12,
+            "validPaths": 12,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "failed-payment-status",
+          "title": "Treat failed payments as retryable",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/webhooks/handler.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/webhook.test.ts"
+          ],
+          "characters": 1617,
+          "tokens": 199,
+          "latencyMs": 0.619666,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 15,
+            "validPaths": 15,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "maximum-checkout-config",
+          "title": "Rename maximum checkout configuration",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0.5,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/config.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/config.test.ts"
+          ],
+          "characters": 1416,
+          "tokens": 179,
+          "latencyMs": 0.792792,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 13,
+            "validPaths": 13,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "payment-auth-header",
+          "title": "Change payment provider authentication header",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 0.5,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/payments/client.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/checkout.test.ts",
+            "tests/routes.test.ts"
+          ],
+          "characters": 1459,
+          "tokens": 174,
+          "latencyMs": 0.774667,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 19,
+            "validPaths": 19,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "payment-failure-message",
+          "title": "Include response body in payment errors",
+          "affectedContextRecallAtBudget": 0.5,
+          "affectedFileRecallAtBudget": 0.5,
+          "affectedSymbolRecallAtBudget": 0.5,
+          "owedTestPrecision": 0.5,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/payments/client.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/checkout.test.ts",
+            "tests/routes.test.ts"
+          ],
+          "characters": 1459,
+          "tokens": 174,
+          "latencyMs": 0.764625,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 19,
+            "validPaths": 19,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "pricing-rounding",
+          "title": "Change tax rounding behavior",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 1,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/pricing.ts",
+            "src/server/routes.ts"
+          ],
+          "retrievedTests": [
+            "tests/pricing.test.ts",
+            "tests/checkout.test.ts",
+            "tests/routes.test.ts"
+          ],
+          "characters": 1654,
+          "tokens": 199,
+          "latencyMs": 0.808708,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 14,
+            "validPaths": 14,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "repository-missing-record",
+          "title": "Ignore duplicate events for deleted checkouts",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0.5,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/repository.ts",
+            "src/webhooks/handler.ts"
+          ],
+          "retrievedTests": [
+            "tests/webhook.test.ts"
+          ],
+          "characters": 1492,
+          "tokens": 178,
+          "latencyMs": 0.902042,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 22,
+            "validPaths": 22,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "webhook-secret-config",
+          "title": "Read a rotated webhook secret",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0.5,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/config.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [
+            "tests/config.test.ts"
+          ],
+          "characters": 1416,
+          "tokens": 179,
+          "latencyMs": 0.774416,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 13,
+            "validPaths": 13,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        }
+      ]
+    },
+    {
+      "method": "graph-no-test-edges",
+      "aggregate": {
+        "scenarioCount": 12,
+        "affectedContextRecallAtBudget": 0.591667,
+        "affectedFileRecallAtBudget": 0.583333,
+        "affectedSymbolRecallAtBudget": 0.597222,
+        "owedTestPrecision": 1,
+        "owedTestRecall": 0,
+        "disconnectedHitRate": 0,
+        "characters": 16770,
+        "tokens": 2053,
+        "latencyMs": 7.280835,
+        "pathValidity": {
+          "status": "available",
+          "claimedPaths": 131,
+          "validPaths": 131,
+          "invalidPaths": 0
+        }
+      },
+      "scenarios": [
+        {
+          "id": "application-payment-url",
+          "title": "Normalize payment API URL during application wiring",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 679,
+          "tokens": 88,
+          "latencyMs": 0.328042,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 2,
+            "validPaths": 2,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "checkout-response-status",
+          "title": "Return accepted for asynchronous checkout",
+          "affectedContextRecallAtBudget": 1,
+          "affectedFileRecallAtBudget": 1,
+          "affectedSymbolRecallAtBudget": 1,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/server/routes.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1582,
+          "tokens": 193,
+          "latencyMs": 0.420583,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 8,
+            "validPaths": 8,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "constant-time-signature",
+          "title": "Reject non-hex signatures before comparison",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/webhooks/signature.ts",
+            "src/webhooks/handler.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1442,
+          "tokens": 174,
+          "latencyMs": 0.61675,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 10,
+            "validPaths": 10,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "coupon-percentage",
+          "title": "Add a coupon percentage",
+          "affectedContextRecallAtBudget": 0.6,
+          "affectedFileRecallAtBudget": 0.5,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/pricing.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 751,
+          "tokens": 94,
+          "latencyMs": 0.244292,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 0,
+            "validPaths": 0,
+            "invalidPaths": 0
+          },
+          "graphExecuted": false,
+          "changedSymbolCount": 0,
+          "unsupportedChangeCount": 2
+        },
+        {
+          "id": "event-type-expansion",
+          "title": "Add a refunded payment event",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/domain/types.ts",
+            "src/checkout/pricing.ts",
+            "src/checkout/repository.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1803,
+          "tokens": 222,
+          "latencyMs": 1.082917,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 12,
+            "validPaths": 12,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "failed-payment-status",
+          "title": "Treat failed payments as retryable",
+          "affectedContextRecallAtBudget": 0.333333,
+          "affectedFileRecallAtBudget": 0.333333,
+          "affectedSymbolRecallAtBudget": 0.333333,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/webhooks/handler.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1617,
+          "tokens": 199,
+          "latencyMs": 0.555834,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 14,
+            "validPaths": 14,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "maximum-checkout-config",
+          "title": "Rename maximum checkout configuration",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/config.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1416,
+          "tokens": 179,
+          "latencyMs": 0.696625,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 11,
+            "validPaths": 11,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "payment-auth-header",
+          "title": "Change payment provider authentication header",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/payments/client.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1459,
+          "tokens": 174,
+          "latencyMs": 0.637583,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 16,
+            "validPaths": 16,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "payment-failure-message",
+          "title": "Include response body in payment errors",
+          "affectedContextRecallAtBudget": 0.5,
+          "affectedFileRecallAtBudget": 0.5,
+          "affectedSymbolRecallAtBudget": 0.5,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/payments/client.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1459,
+          "tokens": 174,
+          "latencyMs": 0.628084,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 16,
+            "validPaths": 16,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "pricing-rounding",
+          "title": "Change tax rounding behavior",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/pricing.ts",
+            "src/server/routes.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1654,
+          "tokens": 199,
+          "latencyMs": 0.610208,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 10,
+            "validPaths": 10,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "repository-missing-record",
+          "title": "Ignore duplicate events for deleted checkouts",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/checkout/repository.ts",
+            "src/webhooks/handler.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1492,
+          "tokens": 178,
+          "latencyMs": 0.793917,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 21,
+            "validPaths": 21,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 2,
+          "unsupportedChangeCount": 0
+        },
+        {
+          "id": "webhook-secret-config",
+          "title": "Read a rotated webhook secret",
+          "affectedContextRecallAtBudget": 0.666667,
+          "affectedFileRecallAtBudget": 0.666667,
+          "affectedSymbolRecallAtBudget": 0.666667,
+          "owedTestPrecision": 1,
+          "owedTestRecall": 0,
+          "disconnectedHitRate": 0,
+          "retrievedContextFiles": [
+            "src/config.ts",
+            "src/server/app.ts"
+          ],
+          "retrievedTests": [],
+          "characters": 1416,
+          "tokens": 179,
+          "latencyMs": 0.666,
+          "pathValidity": {
+            "status": "available",
+            "claimedPaths": 11,
+            "validPaths": 11,
+            "invalidPaths": 0
+          },
+          "graphExecuted": true,
+          "changedSymbolCount": 1,
+          "unsupportedChangeCount": 0
+        }
+      ]
+    }
+  ]
+}

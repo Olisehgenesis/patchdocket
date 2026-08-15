@@ -2,14 +2,15 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { indexFixture, loadScenarios } from "./corpus.js";
-import { evaluate } from "./evaluate.js";
-import { toJson, toMarkdown } from "./report.js";
+import { analyzeComparisonInput, evaluateComparison } from "./evaluate.js";
+import { comparisonToMarkdown, toJson } from "./report.js";
 
 interface CliOptions {
   fixture: string;
   scenarios: string;
   output: string;
   budget: number;
+  tokenBudget: number;
   maxTests: number;
 }
 
@@ -29,6 +30,7 @@ function parseArgs(args: string[]): CliOptions {
     scenarios: path.join(defaults, "scenarios/scenarios.json"),
     output: path.join(evaluationRoot, "reports"),
     budget: 2000,
+    tokenBudget: 500,
     maxTests: 3
   };
   for (let index = 0; index < args.length; index += 2) {
@@ -42,6 +44,7 @@ function parseArgs(args: string[]): CliOptions {
       case "--scenarios": options.scenarios = path.resolve(value); break;
       case "--output": options.output = path.resolve(value); break;
       case "--budget": options.budget = parsePositiveInteger(value, flag); break;
+      case "--token-budget": options.tokenBudget = parsePositiveInteger(value, flag); break;
       case "--max-tests": options.maxTests = parsePositiveInteger(value, flag); break;
       default: throw new Error(`unknown option: ${flag}`);
     }
@@ -55,19 +58,28 @@ async function main(): Promise<void> {
     indexFixture(options.fixture),
     loadScenarios(options.scenarios)
   ]);
-  const report = evaluate(scenarios, corpus, {
+  const input = await analyzeComparisonInput(
+    options.fixture,
+    scenarios,
+    corpus,
+    "checkout-webhook-fixture",
+  );
+  const report = await evaluateComparison(input, {
     contextCharacterBudget: options.budget,
+    contextTokenBudget: options.tokenBudget,
     maxTests: options.maxTests
   });
   await mkdir(options.output, { recursive: true });
   await Promise.all([
-    writeFile(path.join(options.output, "lexical-baseline.json"), toJson(report)),
-    writeFile(path.join(options.output, "lexical-baseline.md"), toMarkdown(report))
+    writeFile(path.join(options.output, "retrieval-comparison.json"), toJson(report)),
+    writeFile(path.join(options.output, "retrieval-comparison.md"), comparisonToMarkdown(report))
   ]);
+  const graph = report.methods.find((method) => method.method === "graph");
+  const lexical = report.methods.find((method) => method.method === "lexical-bm25");
   process.stdout.write(
-    `Evaluated ${report.aggregate.scenarioCount} scenarios; ` +
-    `context recall=${report.aggregate.affectedContextRecallAtBudget.toFixed(3)}, ` +
-    `test recall=${report.aggregate.owedTestRecall.toFixed(3)}\n`
+    `Evaluated ${scenarios.length} scenarios; ` +
+    `graph file recall=${graph?.aggregate.affectedFileRecallAtBudget.toFixed(3)}, ` +
+    `lexical file recall=${lexical?.aggregate.affectedFileRecallAtBudget.toFixed(3)}\n`
   );
 }
 
