@@ -35,7 +35,7 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
       void reply.status(error.statusCode).send(body);
       return;
     }
-    if ("validation" in error && error.validation) {
+    if (hasValidation(error)) {
       void reply.status(400).send({
         error: {
           code: "INVALID_REQUEST",
@@ -258,4 +258,13 @@ function analysisId(repositoryId: string, revision: string, diff: string): strin
     .update(diff)
     .digest("hex")
     .slice(0, 24);
+}
+
+function hasValidation(value: unknown): value is { validation: unknown } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "validation" in value &&
+    value.validation !== undefined
+  );
 }
