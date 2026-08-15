@@ -45,6 +45,7 @@ export type MethodName =
   | "lexical-bm25"
   | "direct-reference"
   | "graph"
+  | "hybrid"
   | "graph-no-test-edges";
 
 export interface PathValidityMetric {

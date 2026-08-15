@@ -8,6 +8,7 @@ export {
 export {
   ablateTestEdges,
   retrieveFromGraph,
+  retrieveHybrid,
   validateEvidencePaths,
 } from "./graph.js";
 export { retrieveLexically } from "./lexical.js";

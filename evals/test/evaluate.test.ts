@@ -72,13 +72,16 @@ test("proves analyzer-backed graph traversal and exposes unsupported diffs", asy
     "lexical-bm25",
     "direct-reference",
     "graph",
+    "hybrid",
     "graph-no-test-edges"
   ]);
   const graph = report.methods.find((method) => method.method === "graph");
   const direct = report.methods.find((method) => method.method === "direct-reference");
+  const hybrid = report.methods.find((method) => method.method === "hybrid");
   const ablation = report.methods.find((method) => method.method === "graph-no-test-edges");
   assert.ok(graph);
   assert.ok(direct);
+  assert.ok(hybrid);
   assert.ok(ablation);
   assert.ok(graph.scenarios.filter((scenario) => scenario.graphExecuted).length >= 11);
   const unsupported = graph.scenarios.find((scenario) => !scenario.graphExecuted);
@@ -90,6 +93,16 @@ test("proves analyzer-backed graph traversal and exposes unsupported diffs", asy
   assert.ok(graph.aggregate.pathValidity.validPaths > direct.aggregate.pathValidity.validPaths);
   assert.equal(ablation.aggregate.owedTestRecall, 0);
   assert.ok(graph.aggregate.owedTestRecall > ablation.aggregate.owedTestRecall);
+  assert.ok(hybrid.aggregate.affectedContextRecallAtBudget >= graph.aggregate.affectedContextRecallAtBudget);
+  assert.equal(hybrid.aggregate.disconnectedHitRate, 0);
+  assert.ok(hybrid.aggregate.owedTestPrecision >= graph.aggregate.owedTestPrecision);
+  assert.ok(hybrid.aggregate.owedTestRecall >= graph.aggregate.owedTestRecall);
+  assert.equal(hybrid.aggregate.pathValidity.validPaths, graph.aggregate.pathValidity.validPaths);
+  assert.equal(hybrid.aggregate.pathValidity.invalidPaths, 0);
+  const hybridUnsupported = hybrid.scenarios.find((scenario) => scenario.id === "coupon-percentage");
+  assert.equal(hybridUnsupported?.graphExecuted, false);
+  assert.equal(hybridUnsupported?.changedSymbolCount, 0);
+  assert.ok((hybridUnsupported?.unsupportedChangeCount ?? 0) > 0);
   assert.ok(report.methods.every((method) =>
     method.scenarios.every((scenario) =>
       scenario.characters <= 4000 && scenario.tokens <= 1000)));

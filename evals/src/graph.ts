@@ -9,6 +9,7 @@ import type {
   TestObligation,
 } from "@patchproof/shared";
 import { tokenize } from "./corpus.js";
+import { retrieveLexically } from "./lexical.js";
 import type {
   IndexedFile,
   PatchScenario,
@@ -154,6 +155,51 @@ export async function retrieveFromGraph(
     graphExecuted: evidencePaths.length > 0,
     changedSymbolCount: mapping.changedSymbols.length,
     unsupportedChangeCount: mapping.unsupportedChanges.length,
+  };
+}
+
+export async function retrieveHybrid(
+  scenario: PatchScenario,
+  corpus: IndexedFile[],
+  graph: RepositoryGraph,
+  options: GraphRetrievalOptions,
+): Promise<RetrievalResult> {
+  const unbounded = {
+    ...options,
+    contextCharacterBudget: Number.MAX_SAFE_INTEGER,
+    contextTokenBudget: Number.MAX_SAFE_INTEGER,
+  };
+  const graphResult = await retrieveFromGraph(scenario, corpus, graph, unbounded);
+  const lexicalResult = retrieveLexically(
+    scenario,
+    corpus,
+    Number.MAX_SAFE_INTEGER,
+    options.maxTests,
+    Number.MAX_SAFE_INTEGER,
+  );
+  const reciprocalRanks = new Map<string, number>();
+  for (const ranking of [graphResult.context, lexicalResult.context]) {
+    ranking.forEach((item, index) => {
+      reciprocalRanks.set(
+        item.path,
+        (reciprocalRanks.get(item.path) ?? 0) + 1 / (60 + index + 1),
+      );
+    });
+  }
+  const selected = selectContext(
+    [...reciprocalRanks]
+      .map(([path, score]) => ({ path, score }))
+      .sort((left, right) => right.score - left.score || left.path.localeCompare(right.path)),
+    corpus,
+    options,
+  );
+
+  return {
+    ...graphResult,
+    ...selected,
+    tests: graphResult.tests.length > 0 || graphResult.unsupportedChangeCount === 0
+      ? graphResult.tests
+      : lexicalResult.tests.slice(0, 1),
   };
 }
 

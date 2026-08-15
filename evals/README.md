@@ -49,11 +49,17 @@ Aggregate quality metrics are unweighted macro averages across scenarios.
 | `lexical-bm25` | Deterministic BM25-style term frequency/inverse document frequency ranking. |
 | `direct-reference` | Analyzer graph traversal over incoming references at depth 1. |
 | `graph` | In-memory HydraDB traversal over incoming references at depth 4. |
+| `hybrid` | Reciprocal-rank fusion (`k=60`) over graph and lexical context rankings; graph evidence/tests are retained, with one lexical test admitted only for an unsupported diff with no graph test. |
 | `graph-no-test-edges` | Graph ablation with test-origin coverage edges removed. |
 
 All methods receive identical character/token caps. Changed files are admitted
 first for graph methods; remaining context follows graph evidence scores. The
 reports retain losing metrics rather than filtering or rewriting them.
+
+Hybrid context uses standard reciprocal-rank fusion rather than a weighted score
+tuned to this fixture. Both methods contribute `1 / (60 + rank)` and ties break
+by path. Lexical tests cannot displace graph-proven test obligations. Analyzer
+mapping diagnostics and graph evidence paths pass through unchanged.
 
 The JSON includes `changedSymbolCount`, `unsupportedChangeCount`, and
 `graphExecuted` for every scenario. `graphExecuted` is true only when traversal

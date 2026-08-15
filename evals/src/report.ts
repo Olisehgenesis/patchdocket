@@ -35,6 +35,10 @@ export function comparisonToMarkdown(report: ComparisonReport): string {
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...report.methods.map(methodRow),
     "",
+    "The hybrid applies reciprocal-rank fusion (k=60) to complete graph and lexical context rankings, then " +
+      "selects under the shared budget. It retains graph evidence and test obligations; only when the analyzer " +
+      "reports unsupported changes and graph returns no test does it admit one lexical test.",
+    "",
     "The ablation removes all edges originating at test nodes, isolating test-coverage evidence. " +
       "Metrics are reported without asserting that graph retrieval wins every measure.",
     "",

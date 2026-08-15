@@ -1,6 +1,11 @@
 import { analyzeRepository } from "@patchproof/analyzer";
 import type { RepositoryGraph } from "@patchproof/shared";
-import { ablateTestEdges, retrieveFromGraph, validateEvidencePaths } from "./graph.js";
+import {
+  ablateTestEdges,
+  retrieveFromGraph,
+  retrieveHybrid,
+  validateEvidencePaths,
+} from "./graph.js";
 import { retrieveLexically } from "./lexical.js";
 import type {
   AggregateMetrics,
@@ -171,7 +176,14 @@ async function evaluateMethod(
           options.maxTests,
           options.contextTokenBudget,
         )
-      : await retrieveFromGraph(scenario, input.corpus, graph, {
+      : method === "hybrid"
+        ? await retrieveHybrid(scenario, input.corpus, graph, {
+            contextCharacterBudget: options.contextCharacterBudget,
+            contextTokenBudget: options.contextTokenBudget,
+            maxTests: options.maxTests,
+            maxDepth: options.graphMaxDepth,
+          })
+        : await retrieveFromGraph(scenario, input.corpus, graph, {
           contextCharacterBudget: options.contextCharacterBudget,
           contextTokenBudget: options.contextTokenBudget,
           maxTests: options.maxTests,
@@ -202,6 +214,7 @@ export async function evaluateComparison(
     "lexical-bm25",
     "direct-reference",
     "graph",
+    "hybrid",
     "graph-no-test-edges",
   ];
   const reports: MethodReport[] = [];
