@@ -297,6 +297,56 @@ function Metrics({ result }: { result: AnalysisResult }) {
   );
 }
 
+function ReadingGuide() {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className={`reading-guide ${open ? "reading-guide--open" : ""}`} aria-labelledby="reading-guide-title">
+      <button
+        type="button"
+        className="reading-guide__toggle"
+        aria-expanded={open}
+        aria-controls="reading-guide-body"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="reading-guide__stamp">Start here</span>
+        <span>
+          <strong id="reading-guide-title">How to read this patch review</strong>
+          <small>Three steps from changed code to an evidence-backed action.</small>
+        </span>
+        <span className="reading-guide__disclosure">{open ? "Hide guide" : "Show guide"}</span>
+      </button>
+      {open && (
+        <div className="reading-guide__body" id="reading-guide-body">
+          <article>
+            <span className="reading-guide__number">01</span>
+            <div>
+              <h2>Inspect the patch</h2>
+              <p>Select a symbol under <strong>Patch surface</strong>. Red lines were removed; green lines were added.</p>
+            </div>
+          </article>
+          <article>
+            <span className="reading-guide__number">02</span>
+            <div>
+              <h2>Follow what it can affect</h2>
+              <p><strong>Context owed</strong> lists connected callers, files, and entrypoints. Expand any row to inspect its HydraDB path.</p>
+            </div>
+          </article>
+          <article>
+            <span className="reading-guide__number">03</span>
+            <div>
+              <h2>Take the review with you</h2>
+              <p>Open <strong>Tests owed</strong> for graph-linked test candidates, then export the same evidence as a context pack.</p>
+            </div>
+          </article>
+          <p className="reading-guide__note">
+            Confidence measures the strength of the graph path—not the probability that the patch is correct.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function App() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -399,6 +449,8 @@ export function App() {
             </small>
           </div>
         </section>
+
+        <ReadingGuide />
 
         <div className="workspace">
           <DiffPanel

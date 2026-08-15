@@ -9,6 +9,18 @@ beforeEach(() => {
 });
 
 describe("PatchDocket review", () => {
+  it("explains how to read the dashboard before the review workspace", async () => {
+    render(<App />);
+
+    expect(await screen.findByText("How to read this patch review")).toBeInTheDocument();
+    expect(screen.getByText("Inspect the patch")).toBeInTheDocument();
+    expect(screen.getByText("Follow what it can affect")).toBeInTheDocument();
+    expect(screen.getByText("Take the review with you")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /How to read this patch review/ }));
+    expect(screen.queryByText("Inspect the patch")).not.toBeInTheDocument();
+  });
+
   it("shows ranked source-backed obligations from demo data", async () => {
     render(<App />);
 
