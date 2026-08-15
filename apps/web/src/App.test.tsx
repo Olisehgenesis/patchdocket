@@ -13,7 +13,7 @@ describe("PatchProof review", () => {
     render(<App />);
 
     expect(await screen.findByRole("heading", { name: /Review what this patch owes/ })).toBeInTheDocument();
-    expect(screen.getByText("POST /api/checkout")).toBeInTheDocument();
+    expect(screen.getAllByText("POST /api/checkout")).not.toHaveLength(0);
     expect(screen.getByLabelText(/Evidence path:/)).toBeInTheDocument();
     expect(screen.getByText("50")).toBeInTheDocument();
   });
@@ -22,7 +22,7 @@ describe("PatchProof review", () => {
     render(<App />);
     await screen.findByRole("heading", { name: /Review what this patch owes/ });
 
-    fireEvent.click(screen.getByRole("listitem", { name: /loadCouponPolicy/ }));
+    fireEvent.click(screen.getByRole("button", { name: /loadCouponPolicy/ }));
 
     expect(screen.getByText("No claim made")).toBeInTheDocument();
     expect(screen.getByText(/Runtime module selection cannot be resolved statically/)).toBeInTheDocument();

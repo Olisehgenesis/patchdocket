@@ -153,24 +153,32 @@ function DiffPanel({
       <div className="symbol-list" role="list">
         {analysis.changedSymbols.map((symbol) => {
           const item = changedSymbolDetails[symbol.symbolId as keyof typeof changedSymbolDetails];
+          const observedNode = [...analysis.context, ...analysis.tests]
+            .flatMap((obligation) => obligation.path.nodes)
+            .find((node) => node.id === symbol.symbolId);
           const unsupported = analysis.unsupportedChanges.some(
             (change) => change.path === symbol.location.path && change.startLine === symbol.location.startLine
           );
           return (
-            <button
-              key={symbol.symbolId}
-              type="button"
-              role="listitem"
-              className={`symbol ${selectedSymbol === symbol.symbolId ? "symbol--active" : ""}`}
-              onClick={() => onSelect(symbol.symbolId)}
-            >
-              <span className={`status-dot ${unsupported ? "status-dot--unsupported" : ""}`} />
-              <span>
-                <strong>{item?.label ?? symbol.symbolId}</strong>
-                <small>{symbol.location.path}</small>
-              </span>
-              <span className="delta">+{item?.additions ?? 0} −{item?.deletions ?? 0}</span>
-            </button>
+            <div key={symbol.symbolId} role="listitem">
+              <button
+                type="button"
+                className={`symbol ${selectedSymbol === symbol.symbolId ? "symbol--active" : ""}`}
+                onClick={() => onSelect(symbol.symbolId)}
+              >
+                <span className={`status-dot ${unsupported ? "status-dot--unsupported" : ""}`} />
+                <span>
+                  <strong>
+                    {item?.label
+                      ?? observedNode?.label
+                      ?? symbol.location.path.split("/").at(-1)
+                      ?? symbol.symbolId}
+                  </strong>
+                  <small>{symbol.location.path}</small>
+                </span>
+                <span className="delta">+{item?.additions ?? 0} −{item?.deletions ?? 0}</span>
+              </button>
+            </div>
           );
         })}
       </div>
@@ -274,6 +282,8 @@ export function App() {
   }
 
   const { analysis } = result;
+  const repositoryName = result.request.repositoryPath.split("/").filter(Boolean).at(-1)
+    ?? analysis.repositoryId;
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -283,7 +293,10 @@ export function App() {
         </a>
         <div className="repository">
           <Icon name="branch" />
-          <span><strong>acme/meridian</strong><small>feature/tax-exempt-coupons</small></span>
+          <span>
+            <strong>{repositoryName}</strong>
+            <small>{result.source === "api" ? "live HydraDB analysis" : "bundled demonstration"}</small>
+          </span>
           <code>{analysis.revision}</code>
         </div>
         <div className="run-status">
@@ -298,7 +311,9 @@ export function App() {
             <p className="eyebrow">Patch contract / {analysis.analysisId}</p>
             <h1>Review what this patch <em>owes.</em></h1>
             <p className="lede">
-              Every claim below resolves to source. One runtime edge remains deliberately unclaimed.
+              {analysis.unsupportedChanges.length > 0
+                ? "Every claim below resolves to source. Unsupported runtime edges remain deliberately unclaimed."
+                : "Every claim below resolves to a source-backed graph path."}
             </p>
           </div>
           <div className="coverage-seal" aria-label={`${coverage}% of changed symbols traced`}>

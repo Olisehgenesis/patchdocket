@@ -48,7 +48,7 @@ export interface HydraDbConfig {
 }
 
 interface NodeRow {
-  vertex: number;
+  vertex: VertexId;
   ingestionKey: string;
   graphId: string;
   repositoryId: string;
@@ -61,9 +61,9 @@ interface NodeRow {
 }
 
 interface EdgeRow {
-  edgeVertex: number;
-  sourceVertex: number;
-  targetVertex: number;
+  edgeVertex: VertexId;
+  sourceVertex: VertexId;
+  targetVertex: VertexId;
   ingestionKey: string;
   graphId: string;
   repositoryId: string;
@@ -115,31 +115,29 @@ export class HydraDbGraphStore implements GraphStore, GraphReader {
     const ingestionKey = `${graph.revision}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
     const session = this.#session();
     try {
-      await session.executeWrite(async (tx) => {
-        for (const batch of batches(
-          graph.nodes.map((node) => nodeRow(graph.repositoryId, ingestionKey, node)),
-          batchSize,
-        )) {
-          await tx.run(UPSERT_NODES, { rows: batch });
+      for (const batch of batches(
+        graph.nodes.map((node) => nodeRow(graph.repositoryId, ingestionKey, node)),
+        batchSize,
+      )) {
+        await session.run(UPSERT_NODES, { rows: batch });
+      }
+      for (const kind of EDGE_KINDS) {
+        const rows = graph.edges
+          .filter((edge) => edge.kind === kind)
+          .map((edge) => edgeRow(graph.repositoryId, ingestionKey, edge));
+        for (const batch of batches(rows, batchSize)) {
+          await session.run(upsertEdges(kind), { rows: batch });
         }
-        for (const kind of EDGE_KINDS) {
-          const rows = graph.edges
-            .filter((edge) => edge.kind === kind)
-            .map((edge) => edgeRow(graph.repositoryId, ingestionKey, edge));
-          for (const batch of batches(rows, batchSize)) {
-            await tx.run(upsertEdges(kind), { rows: batch });
-          }
-        }
-        for (const kind of EDGE_KINDS) {
-          await tx.run(deleteStaleEdges(kind), {
-            repositoryId: graph.repositoryId,
-            ingestionKey,
-          });
-        }
-        await tx.run(DELETE_STALE_NODES, {
+      }
+      for (const kind of EDGE_KINDS) {
+        await session.run(deleteStaleEdges(kind), {
           repositoryId: graph.repositoryId,
           ingestionKey,
         });
+      }
+      await session.run(DELETE_STALE_NODES, {
+        repositoryId: graph.repositoryId,
+        ingestionKey,
       });
       return { nodeCount: graph.nodes.length, edgeCount: graph.edges.length };
     } finally {
@@ -150,12 +148,10 @@ export class HydraDbGraphStore implements GraphStore, GraphReader {
   async clear(repositoryId: string): Promise<void> {
     const session = this.#session();
     try {
-      await session.executeWrite(async (tx) => {
-        for (const kind of EDGE_KINDS) {
-          await tx.run(deleteRepositoryEdges(kind), { repositoryId });
-        }
-        await tx.run(DELETE_REPOSITORY_NODES, { repositoryId });
-      });
+      for (const kind of EDGE_KINDS) {
+        await session.run(deleteRepositoryEdges(kind), { repositoryId });
+      }
+      await session.run(DELETE_REPOSITORY_NODES, { repositoryId });
     } finally {
       await session.close();
     }
@@ -164,12 +160,10 @@ export class HydraDbGraphStore implements GraphStore, GraphReader {
   async reset(): Promise<void> {
     const session = this.#session();
     try {
-      await session.executeWrite(async (tx) => {
-        for (const kind of EDGE_KINDS) {
-          await tx.run(`MATCH ()-[r:${kind}]->() DELETE r`);
-        }
-        await tx.run("MATCH (n:GraphNode) DELETE n");
-      });
+      for (const kind of EDGE_KINDS) {
+        await session.run(`MATCH ()-[r:${kind}]->() DELETE r`);
+      }
+      await session.run("MATCH (n:GraphNode) DELETE n");
     } finally {
       await session.close();
     }
@@ -248,8 +242,11 @@ export class HydraDbGraphStore implements GraphStore, GraphReader {
       const facts: IncomingFact[] = [];
       for (const targetId of targetIds) {
         for (const kind of EDGE_KINDS) {
-          const result = await session.run(
-            `MATCH (source:GraphNode)-[edge:${kind}]->(target:GraphNode {id: $targetVertex})
+          let result;
+          try {
+            result = await session.run(
+              compactCypher(`
+               MATCH (source:GraphNode)-[edge:${kind}]->(target:GraphNode {id: $targetVertex})
              WHERE source.repositoryId = $repositoryId
                AND target.repositoryId = $repositoryId
              RETURN source.graphId AS sourceGraphId,
@@ -270,9 +267,17 @@ export class HydraDbGraphStore implements GraphStore, GraphReader {
                     edge.confidence AS edgeConfidence,
                     edge.evidencePath AS edgeEvidencePath,
                     edge.evidenceStartLine AS edgeEvidenceStartLine,
-                    edge.evidenceEndLine AS edgeEvidenceEndLine`,
-            { repositoryId, targetVertex: vertexId(repositoryId, targetId) },
-          );
+                    edge.evidenceEndLine AS edgeEvidenceEndLine
+              `),
+              { repositoryId, targetVertex: vertexId(repositoryId, targetId) },
+            );
+          } catch (error) {
+            const detail = error instanceof Error ? error.message : String(error);
+            throw new Error(
+              `HydraDB incoming ${kind} query failed for ${targetId}: ${detail}`,
+              { cause: error },
+            );
+          }
           facts.push(
             ...result.records.map((record) => readIncomingFact(kind, record)),
           );
@@ -458,12 +463,18 @@ function batches<T>(values: T[], size: number): T[][] {
   return result;
 }
 
-function vertexId(repositoryId: string, graphId: string): number {
+function compactCypher(query: string): string {
+  return query.replace(/\s+/g, " ").trim();
+}
+
+type VertexId = ReturnType<typeof neo4j.int>;
+
+function vertexId(repositoryId: string, graphId: string): VertexId {
   const digest = createHash("sha256")
     .update(repositoryId)
     .update("\0")
     .update(graphId)
     .digest("hex")
     .slice(0, 13);
-  return Number.parseInt(digest, 16);
+  return neo4j.int(Number.parseInt(digest, 16));
 }

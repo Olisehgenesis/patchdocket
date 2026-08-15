@@ -5,12 +5,14 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY evals/package.json evals/package.json
+COPY fixtures/checkout-webhook-service/package.json fixtures/checkout-webhook-service/package.json
 COPY packages/analyzer/package.json packages/analyzer/package.json
 COPY packages/hydradb/package.json packages/hydradb/package.json
 COPY packages/shared/package.json packages/shared/package.json
 RUN npm ci
 
 COPY apps/api apps/api
+COPY fixtures/checkout-webhook-service fixtures/checkout-webhook-service
 COPY packages packages
 RUN npm run build -w @patchproof/shared \
     && npm run build -w @patchproof/analyzer \
@@ -25,6 +27,7 @@ WORKDIR /app
 COPY --from=build /app/package.json /app/package-lock.json ./
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/apps/api apps/api
+COPY --from=build /app/fixtures fixtures
 COPY --from=build /app/packages packages
 
 EXPOSE 3001

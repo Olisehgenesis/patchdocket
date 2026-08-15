@@ -89,12 +89,15 @@ To run the complete containerized stack instead:
 
 ```bash
 docker compose --env-file hydradb-data/compose.env --profile app up --build -d
+./infra/patchproof-smoke.sh
 ```
 
-The containerized web app uses an Nginx same-origin `/api` proxy so browsers do
-not need cross-origin access to the API. Its API settings are baked at build
-time. Override them only when the browser must reach a different API origin
-that permits CORS:
+The containerized UI analyzes the bundled checkout fixture through the real API
+and HydraDB on first load. The app-level smoke script verifies that the response
+contains changed symbols, graph-backed context, owed tests, and graph metrics.
+Nginx exposes the API through a same-origin `/api` proxy, so browsers do not need
+cross-origin access. API settings are baked at build time; override them only
+when the browser must reach a different API origin that permits CORS:
 
 ```bash
 VITE_PATCHPROOF_API_URL=https://patchproof-api.example \

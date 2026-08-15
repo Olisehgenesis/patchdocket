@@ -108,11 +108,9 @@ export function buildApp(dependencies: ApiDependencies): FastifyInstance {
       ...(request.body.maxDepth === undefined ? {} : { maxDepth: request.body.maxDepth }),
       limit,
     };
-    const [context, tests, stats] = await Promise.all([
-      dependencies.graph.contextObligations(query),
-      dependencies.graph.testObligations(query),
-      dependencies.graph.stats(graph.repositoryId),
-    ]);
+    const context = await dependencies.graph.contextObligations(query);
+    const tests = await dependencies.graph.testObligations(query);
+    const stats = await dependencies.graph.stats(graph.repositoryId);
     const analysis: PatchAnalysis = {
       analysisId: analysisId(graph.repositoryId, graph.revision, request.body.unifiedDiff),
       repositoryId: graph.repositoryId,

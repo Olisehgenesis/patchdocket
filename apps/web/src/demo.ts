@@ -10,22 +10,16 @@ import type {
 } from "@patchproof/shared";
 
 export const demoRequest: AnalyzePatchRequest = {
-  repositoryPath: "github.com/acme/meridian",
-  revision: "9f7c2ad",
+  repositoryPath: "/app/fixtures/checkout-webhook-service",
+  revision: "demo-pricing-rounding",
   maxDepth: 4,
   contextTokenBudget: 12000,
-  unifiedDiff: `diff --git a/src/checkout/calculateTotal.ts b/src/checkout/calculateTotal.ts
-index c1e31ad..4fa21d8 100644
---- a/src/checkout/calculateTotal.ts
-+++ b/src/checkout/calculateTotal.ts
-@@ -28,7 +28,13 @@ export function calculateTotal(cart: Cart, region: Region) {
--  const tax = subtotal * region.taxRate;
-+  const tax = calculateRegionalTax(subtotal, region);
-+  if (cart.coupon?.taxExempt) {
-+    return { subtotal, tax: 0, total: subtotal };
-+  }
-   return { subtotal, tax, total: subtotal + tax };
- }`
+  unifiedDiff: `diff --git a/src/checkout/pricing.ts b/src/checkout/pricing.ts
+--- a/src/checkout/pricing.ts
++++ b/src/checkout/pricing.ts
+@@ -20,1 +20,1 @@
+-  return discounted + Math.round(discounted * taxRate);
++  return discounted + Math.ceil(discounted * taxRate);`
 };
 
 const location = (path: string, startLine: number, endLine = startLine): SourceLocation => ({
