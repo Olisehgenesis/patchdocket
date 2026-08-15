@@ -108,16 +108,99 @@ function TestCard({ test }: { test: TestObligation }) {
   );
 }
 
+type DiffLineType = "context" | "added" | "removed";
+
+interface DiffDetail {
+  label: string;
+  signature: string;
+  status: "supported" | "unsupported";
+  additions: number;
+  deletions: number;
+  diff: ReadonlyArray<{ type: DiffLineType; number: number; content: string }>;
+}
+
+function liveDiffDetail(
+  unifiedDiff: string,
+  path: string,
+  label: string,
+  status: DiffDetail["status"]
+): DiffDetail | undefined {
+  let matchesFile = false;
+  let oldLine = 0;
+  let newLine = 0;
+  const diff: Array<{ type: DiffLineType; number: number; content: string }> = [];
+
+  for (const line of unifiedDiff.split(/\r?\n/u)) {
+    if (line.startsWith("diff --git ")) {
+      matchesFile = false;
+      continue;
+    }
+    if (line.startsWith("+++ ")) {
+      const changedPath = line.slice(4).replace(/^b\//u, "");
+      matchesFile = changedPath === path;
+      continue;
+    }
+    if (!matchesFile) continue;
+    const hunk = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/u);
+    if (hunk) {
+      oldLine = Number(hunk[1]);
+      newLine = Number(hunk[2]);
+      continue;
+    }
+    if (line.startsWith("+")) {
+      diff.push({ type: "added", number: newLine, content: line.slice(1) });
+      newLine += 1;
+    } else if (line.startsWith("-")) {
+      diff.push({ type: "removed", number: oldLine, content: line.slice(1) });
+      oldLine += 1;
+    } else if (line.startsWith(" ")) {
+      diff.push({ type: "context", number: newLine, content: line.slice(1) });
+      oldLine += 1;
+      newLine += 1;
+    }
+  }
+
+  if (diff.length === 0) return undefined;
+  return {
+    label,
+    signature: label,
+    status,
+    additions: diff.filter((line) => line.type === "added").length,
+    deletions: diff.filter((line) => line.type === "removed").length,
+    diff
+  };
+}
+
 function DiffPanel({
   analysis,
+  unifiedDiff,
   selectedSymbol,
   onSelect
 }: {
   analysis: PatchAnalysis;
+  unifiedDiff: string;
   selectedSymbol: string;
   onSelect: (symbolId: string) => void;
 }) {
-  const detail = changedSymbolDetails[selectedSymbol as keyof typeof changedSymbolDetails];
+  const selected = analysis.changedSymbols.find((symbol) => symbol.symbolId === selectedSymbol);
+  const selectedNode = [...analysis.context, ...analysis.tests]
+    .flatMap((obligation) => obligation.path.nodes)
+    .find((node) => node.id === selectedSymbol);
+  const selectedUnsupported = selected !== undefined && analysis.unsupportedChanges.some(
+    (change) => change.path === selected.location.path
+      && change.startLine <= selected.location.endLine
+      && change.endLine >= selected.location.startLine
+  );
+  const detail: DiffDetail | undefined =
+    changedSymbolDetails[selectedSymbol as keyof typeof changedSymbolDetails]
+    ?? (selected === undefined
+      ? undefined
+      : liveDiffDetail(
+          unifiedDiff,
+          selected.location.path,
+          selectedNode?.label ?? selected.location.path.split("/").at(-1) ?? selected.symbolId,
+          selectedUnsupported ? "unsupported" : "supported"
+        ));
 
   return (
     <aside className="diff-panel" aria-label="Changed symbols">
@@ -133,6 +216,12 @@ function DiffPanel({
             .find((node) => node.id === symbol.symbolId);
           const unsupported = analysis.unsupportedChanges.some(
             (change) => change.path === symbol.location.path && change.startLine === symbol.location.startLine
+          );
+          const parsed = item ?? liveDiffDetail(
+            unifiedDiff,
+            symbol.location.path,
+            observedNode?.label ?? symbol.location.path.split("/").at(-1) ?? symbol.symbolId,
+            unsupported ? "unsupported" : "supported"
           );
           return (
             <div key={symbol.symbolId} role="listitem">
@@ -151,7 +240,7 @@ function DiffPanel({
                   </strong>
                   <small>{symbol.location.path}</small>
                 </span>
-                <span className="delta">+{item?.additions ?? 0} −{item?.deletions ?? 0}</span>
+                <span className="delta">+{parsed?.additions ?? 0} −{parsed?.deletions ?? 0}</span>
               </button>
             </div>
           );
@@ -312,7 +401,12 @@ export function App() {
         </section>
 
         <div className="workspace">
-          <DiffPanel analysis={analysis} selectedSymbol={selectedSymbol} onSelect={setSelectedSymbol} />
+          <DiffPanel
+            analysis={analysis}
+            unifiedDiff={result.request.unifiedDiff}
+            selectedSymbol={selectedSymbol}
+            onSelect={setSelectedSymbol}
+          />
 
           <section className="obligations-panel">
             <div className="tabs" role="tablist" aria-label="Patch obligations">
